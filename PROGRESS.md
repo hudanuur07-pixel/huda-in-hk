@@ -1,14 +1,15 @@
 # Progress
 
-What's done and what's next. Updated after each part.
+## Done
+- [x] 1 Core: feed, quick add, budget, spending chart, settings, setup, backup and restore, offline
+- [x] 2 Food: diary, meal form, groceries, at home
+- [x] 3 Receipts: scan on the phone, check screen, price history
+- [x] 4 Plan: to-do, deadlines, routines, calendar file, focus timer
+- [x] 5 Voice, Apple Pay log, reminder, Help guides
+- [x] 6 Dark mode, text sizes, contrast checks
+- [x] Tested in a phone-sized Chromium browser, light, dark and offline
 
-- [x] App shell, icons set, data storage, money maths
-- [x] Feed, budget overview, spending chart, category page (code written)
-- [x] Food diary, groceries, at home (code written)
-- [x] Receipts: scan, check screen, price history (code written)
-- [x] Plan: deadlines, routines, to-do, calendar file, focus timer (code written)
-- [x] Quick add and "Just say it"
-- [x] Settings, first-time setup, backup, Help, Apple Pay log
-- [x] Styles, dark mode, icons and splash screens
-- [ ] Tests in a phone-sized browser, including offline
-- [ ] Put it online (needs Huda's GitHub login)
+## Next
+- [ ] Put it online with GitHub Pages (needs Huda's GitHub login)
+- [ ] Test on a real iPhone: camera, voice, share sheet, calendar, airplane mode
+- [ ] Set up the Apple Pay and 9pm Shortcuts

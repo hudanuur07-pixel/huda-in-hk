@@ -76,6 +76,7 @@ const draw = () => {
   ${field('Shop', input('shop', dr.shop))}${field('Place (optional)', input('place', dr.place))}<div class="two">${field('Date', input('date', dr.date, 'type="date"'))}${radios('cur', [['HKD', 'HK$'], ['GBP', '£']], dr.cur, 'Currency')}</div>
   <h3>Items</h3><datalist id="known">${[...priceKeys().values()].map(n => `<option value="${esc(n)}">`).join('')}</datalist><div id="items">${dr.items.map(row).join('')}</div><button type="button" class="btn ghost" data-a="riAdd">+ Add an item</button>
   <div class="tot" id="tot" aria-live="polite">${totals()}</div><div id="dup">${dupBox()}</div><div class="stack"><button class="btn">Save receipt</button></div></form>`, {onClose: null});
+  if (!dr.id && dr.pic) setDirty();
 };
 const pull = () => { const f = $('form[data-f=receipt]'); if (!f) return; const E = f.elements; dr.shop = E.shop.value.trim(); dr.place = E.place.value.trim(); dr.date = E.date.value; dr.cur = E.cur.value; dr.items = $$('.ri', f).map(r => { const g = n => $(`[name=${n}]`, r).value, [c, s] = g('c').split('/'), p = num(g('p')); return {id: dr.items[r.dataset.n]?.id, name: g('n').trim(), price: isNaN(p) ? '' : r2(p), cat: c, sub: s, size: num(g('z')) || '', unit: g('u')}; }); };
 const M = n => dr.cur === 'GBP' ? gbp(n) : `HK$${n.toFixed(2)}`;

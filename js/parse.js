@@ -30,12 +30,12 @@ export const guess = (name, place, S) => {
 };
 
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
-const trimWords = s => s.replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '').replace(/^(?:(?:i|just|have|i've|spent|paid|bought|got|had|on|for|a|an|the|some|my|was|of|and|it|cost|log|add)\s+)+/i, '').replace(/(?:\s+(?:for|was|cost|costs|costing|at|from|on|is|and|paid))+$/i, '').trim();
+const trimWords = s => s.replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '').replace(/^(?:(?:i|just|have|i've|spent|paid|bought|got|had|on|for|a|an|the|some|my|was|of|and|it|cost|log|add)(?:\s+|$))+/i, '').replace(/(?:\s+(?:for|was|cost|costs|costing|at|from|on|is|and|paid))+$/i, '').trim();
 const things = s => s.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(trimWords).filter(Boolean).map(cap);
 const MONEY = /(hk\s?\$|hkd|£|\$)?\s*(\d+(?:[.,]\d{1,2})?)\s*(hkd|hk dollars?|hong kong dollars?|dollars?|bucks?|pounds?|quid|gbp|£)?(?![\w%])/gi;
 
 export const parseSay = raw => {
-  const s = digits(String(raw).trim().replace(/[.!?]+$/, '').replace(/[’‘]/g, "'"));
+  const s = digits(String(raw).trim().replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[.!?]+$/, '').replace(/[’‘]/g, "'"));
   let m;
   if ((m = s.match(/^(?:oh\s+)?(?:i\s+|we\s+|i've\s+|we've\s+|i'm\s+|we're\s+|have\s+)*(?:ran|run|running|all|am|are)?\s*(?:out of|no more|finished the|finished my)\s+(.+)$/i))) return {type: 'out', items: things(m[1].replace(/\s+(?:again|today)$/i, ''))};
   if ((m = s.match(/^(.+?)\s+(?:has|have|is|are)\s+(?:run out|ran out|finished|all gone)$/i))) return {type: 'out', items: things(m[1])};
@@ -48,7 +48,7 @@ export const parseSay = raw => {
   if (!hit) return s ? {type: 'unknown', text: cap(s)} : null;
   const amt = parseFloat(hit[2].replace(',', '.')), cur = /£|pound|quid|gbp/i.test((hit[1] || '') + (hit[3] || '')) ? 'GBP' : 'HKD';
   let before = s.slice(0, hit.index), after = s.slice(hit.index + hit[0].length), place = '';
-  const at = x => { const q = x.match(/^(.*?)(?:^|\s)(?:at|from|in)\s+(.+)$/i); return q ? [q[1], q[2]] : null; };
+  const at = x => { const q = x.match(/^(.*?)(?:^|\s)(?:at|from|in)\s+(.+)$/i); return q; };
   let name = trimWords(before), q;
   if ((q = at(before)) && trimWords(q[1])) { name = trimWords(q[1]); place = trimWords(q[2]); }
   if (!name) { q = at(after); name = trimWords(q ? q[1] : after); if (q) place = trimWords(q[2]); }
@@ -73,7 +73,7 @@ export const findDate = s => {
   if ((m = s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d{2}|\d{2})\b/))) return mk(m[3], m[2], m[1]) || mk(m[3], m[1], m[2]);
   return '';
 };
-export const findTime = s => { const m = s.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return ''; let h = +m[1]; if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0); return h < 24 && +m[2] < 60 ? `${String(h).padStart(2, '0')}:${m[2]}` : ''; };
+export const findTime = s => { const m = s.match(/(?:^|\D)(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]m)?/i); if (!m) return ''; let h = +m[1]; if (m[3]) h = h % 12 + (/p/i.test(m[3]) ? 12 : 0); return h < 24 && +m[2] < 60 ? `${String(h).padStart(2, '0')}:${m[2]}` : ''; };
 /* each line: date | amount | shop */
 export const parsePay = text => String(text).split(/\r?\n/).map(l => l.trim()).filter(l => l.includes('|')).map(raw => {
   const p = raw.replace(/^HUDA-PAY\|/, '').split('|').map(x => x.trim()), m = parseMoney(p[1]);

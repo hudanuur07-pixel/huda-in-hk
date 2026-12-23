@@ -27,6 +27,7 @@ export const render = top => {
   v.className = 'v-' + r;
   document.body.classList.toggle('bare', r === 'setup');
   $('#tabs').innerHTML = TABS.map(([h, n, i]) => `<a href="#/${h}" class="${PARENT[r] === h ? 'on' : ''}" ${PARENT[r] === h ? 'aria-current="page"' : ''}>${icon(i)}<span>${n}</span></a>`).join('');
+  if (last && last !== id && !$('#toast button')) $('#toast').className = '';
   if (last !== id || top) scrollTo(0, top ? 0 : y);
   last = id;
   hydrate(v);
@@ -55,6 +56,7 @@ export const sheet = (title, body, o = {}) => {
   if (!was) opener = document.activeElement;
   root.innerHTML = `<div class="scrim ${was ? 'still' : ''}" data-a="scrim"></div><section class="sheet ${was ? 'still' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1">
     <header><h2>${esc(title)}</h2><button type="button" class="round" data-a="closeSheet" aria-label="Close">${icon('close')}</button></header>${body}</section>`;
+  if (!$('#toast button')) $('#toast').className = '';
   dirty = false; onClose = o.onClose || null; document.body.classList.add('locked');
   $('.sheet', root).focus({preventScroll: true});
   hydrate(root);
@@ -81,7 +83,7 @@ export const check = (n, t, on) => `<label class="tick"><input type="checkbox" n
 export const money = (amt = '', cur = 'HKD', lbl = 'Price') => `<div class="f"><span id="ml">${lbl}</span><div class="money"><div class="opts cur">${[['HKD', 'HK$'], ['GBP', '£']].map(([v, t]) => `<label class="opt"><input type="radio" name="cur" value="${v}" ${v === cur ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div><input name="amt" inputmode="decimal" autocomplete="off" aria-labelledby="ml" placeholder="0.00" value="${esc(amt)}"></div><small class="conv" aria-live="polite">${conv(amt, cur)}</small></div>`;
 const conv = (a, c) => { const n = num(a); return n > 0 ? (c === 'GBP' ? `about ${hk(n * rate())}` : `about ${gbp(toGBP(n, 'HKD'))}`) : 'Shows the other currency as you type'; };
 export const catSelect = (n, v) => `<select name="${n}">${S.cats.map(c => `<optgroup label="${esc(c.name)}">${c.subs.map(s => `<option value="${c.id}/${s.id}" ${v === c.id + '/' + s.id ? 'selected' : ''}>${esc(c.name)} › ${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select>`;
-export const stars = (n, cls = '') => `<span class="stars ${cls}" role="img" aria-label="${n || 0} out of 5">${[1, 2, 3, 4, 5].map(i => icon('star', i <= n ? 'full' : '')).join('')}</span>`;
+export const stars = (n, cls = '') => `<span class="stars ${cls}" role="img" aria-label="${n || 0} out of 5">${[1, 2, 3, 4, 5].map(i => icon('star', i <= n ? 'on' : '')).join('')}</span>`;
 export const starPick = v => `<fieldset class="f"><legend>Rating</legend><div class="starpick">${[1, 2, 3, 4, 5].map(i => `<label><input type="radio" name="rating" value="${i}" ${+v === i ? 'checked' : ''}><span class="sr">${i} star${i > 1 ? 's' : ''}</span>${icon('star')}</label>`).join('')}</div></fieldset>`;
 export const micArea = (n, v, ph) => `<div class="mic-wrap"><textarea name="${n}" rows="3" placeholder="${esc(ph)}">${esc(v || '')}</textarea><button type="button" class="round" data-a="dictate" data-t="${n}" aria-label="Speak instead of typing">${icon('mic')}</button></div>`;
 export const empty = (ic, t, s = '') => `<div class="empty">${icon(ic)}<p><b>${t}</b></p>${s ? `<p>${s}</p>` : ''}</div>`;
