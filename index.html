@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Huda in HK</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A calm budget and food diary that lives on your phone.">
+<meta name="theme-color" content="#F5F0E8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Huda in HK">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--SPLASH-->
+<link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script>
+(function(){try{var t=localStorage.theme||'auto',z=localStorage.size||'0',h=document.documentElement;
+var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+h.dataset.theme=d?'dark':'light';h.dataset.size=z;
+document.querySelector('meta[name=theme-color]').content=d?'#2A251F':'#F5F0E8';}catch(e){}})();
+</script>
+</head>
+<body>
+<main id="view" tabindex="-1"></main>
+<button id="fab" class="fab" data-a="quickAdd" aria-label="Quick add"></button>
+<nav id="tabs" class="tabs" aria-label="Main"></nav>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This app needs JavaScript turned on.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
