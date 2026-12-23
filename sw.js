@@ -1,5 +1,5 @@
 // Offline cache. When any app file changes, change VERSION so phones pick up the update.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const SHELL = 'huda-shell-' + VERSION;
 const OCR = 'huda-ocr-1'; // big receipt-reader files: kept between versions
 const FILES = [
@@ -7,7 +7,7 @@ const FILES = [
   'js/boot.js', 'js/app.js', 'js/core.js', 'js/icons.js', 'js/parse.js', 'js/ui.js', 'js/money.js',
   'js/food.js', 'js/receipts.js', 'js/plan.js', 'js/settings.js', 'js/quick.js',
   'fonts/fraunces.woff2', 'fonts/lexend.woff2', 'fonts/lexend-ext.woff2',
-  'icons/icon-192.png', 'icons/apple-touch-icon.png'
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/home-icon-2.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))));
