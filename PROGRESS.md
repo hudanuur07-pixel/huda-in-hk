@@ -11,6 +11,7 @@
 - [x] Tested in a phone-sized Chromium browser, light, dark and offline
 
 - [x] My list for today: write your own list each morning
+- [x] Daily limits are refused if too high for the month; suggested split by category
 - [x] Security check: blocks harmful backup files, hidden code, hidden framing; keeps a daily safe copy
 
 ## Next

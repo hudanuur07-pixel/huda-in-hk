@@ -1,7 +1,7 @@
 // First-time setup, settings, backup and help.
 import {S, kv, defaults, normalise, setState, esc, uid, num, gbp, gbp0, hk, rate, today, isDate, fmtDate, fmtShort, fmtMonth, save, photos, usedPhotos, real, clearExamples, addExamples, cat, sum, dk, sweepPhotos, monthBudget, catTotal, monthDays, monthOf} from './core.js';
 import {icon, CAT_ICONS} from './icons.js';
-import {views, act, form, chg, ui, change, render, sheet, closeSheet, toast, withUndo, ask, top, seg, field, input, radios, check, bad, shareFile, go, $, $$, after} from './ui.js';
+import {views, act, form, chg, ui, change, render, sheet, closeSheet, toast, withUndo, ask, top, seg, field, input, radios, check, bad, vals, shareFile, go, $, $$, after} from './ui.js';
 import {fetchRate} from './money.js';
 import {ocrReady, ocrPrepare} from './receipts.js';
 
@@ -18,10 +18,24 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { app
 /* ---------- first-time setup ---------- */
 let skipGate = false;
 const HOME = `<ol class="steps"><li>Tap the <b>Share</b> button in Safari ${icon('share')} (you may need to tap <b>•••</b> first).</li><li>Scroll down. Tap <b>Add to Home Screen</b>.</li><li>Keep <b>Open as Web App</b> on, if you see it.</li><li>Tap <b>Add</b>. Then open the app from your home screen.</li></ol>`;
-const budgets = () => S.cats.map(c => `<label class="bud">${icon(c.icon)}<span class="grow">${esc(c.name)}${c.fund ? '<small>Total fund, not monthly</small>' : ''}</span><span class="pound">£<input name="b_${c.id}" inputmode="decimal" autocomplete="off" value="${c.budget || ''}" placeholder="0" aria-label="${esc(c.name)} budget in pounds"></span></label>`).join('');
+// Suggested split: food first, then getting around, then the rest. Whole pounds, and it always adds up to the total.
+const SHARE = {food: 45, shopping: 20, transport: 15, bills: 8, misc: 12};
+const suggest = tot => {
+  const cs = S.cats.filter(c => !c.fund), w = c => SHARE[c.id] || 10, all = cs.reduce((a, c) => a + w(c), 0), o = {};
+  for (const c of cs) o[c.id] = {pc: Math.round(w(c) / all * 100), amt: Math.floor(tot * w(c) / all + 1e-6)};
+  o.food.amt = Math.round((tot - cs.reduce((a, c) => a + (c.id === 'food' ? 0 : o[c.id].amt), 0)) * 100) / 100;
+  return o;
+};
+const sugText = (x, tot) => tot > 0 ? `Suggested ${gbp0(x.amt)} (${x.pc}%)` : `Suggested ${x.pc}%`;
+act.useSplit = b => {
+  const f = b.closest('form'), tot = typed(vals(f))[0]; if (!(tot > 0)) return bad(f, 'total', 'Type your monthly budget first');
+  const g = suggest(tot); for (const k in g) f.elements['b_' + k].value = g[k].amt;
+  f.elements.total.dispatchEvent(new Event('input', {bubbles: true})); toast('Filled in. Change any you like, then save.');
+};
+const budgets = () => S.cats.map(c => `<label class="bud">${icon(c.icon)}<span class="grow">${esc(c.name)}${c.fund ? '<small>Total fund, not monthly</small>' : `<small data-sug="${c.id}">${sugText(suggest(monthBudget())[c.id], monthBudget())}</small>`}</span><span class="pound">£<input name="b_${c.id}" inputmode="decimal" autocomplete="off" value="${c.budget || ''}" placeholder="0" aria-label="${esc(c.name)} budget in pounds"></span></label>`).join('');
 const own = (n, t, hint, v, ph) => `<label class="bud"><span class="grow">${t}<small>${hint}</small></span><span class="pound">£<input name="${n}" inputmode="decimal" autocomplete="off" value="${v || ''}" placeholder="${ph}" aria-label="${t} in pounds"></span></label>`;
 const auto = (tot, food) => { const d = monthDays(monthOf(today())); return [tot, tot / d, food / d].map(x => x.toFixed(2).replace(/\.00$/, '')); };
-const allBudgets = () => { const [t, d, f] = auto(monthBudget(), cat('food').budget); return `<section class="card list trim">${own('total', 'Monthly budget', 'Leave empty to add up your categories', S.total, auto(catTotal(), 0)[0])}${own('dayLimit', 'Daily limit', 'Leave empty and I work it out', S.dayLimit, d)}${own('foodDay', 'Daily food limit', 'Leave empty and I work it out', S.foodDay, f)}</section><p class="note stop" id="dnote" aria-live="polite" hidden></p><p class="note" id="bnote" hidden></p><h3>Split by category</h3><section class="card list">${budgets()}</section>`; };
+const allBudgets = () => { const [t, d, f] = auto(monthBudget(), cat('food').budget); return `<section class="card list trim">${own('total', 'Monthly budget', 'Leave empty to add up your categories', S.total, auto(catTotal(), 0)[0])}${own('dayLimit', 'Daily limit', 'Leave empty and I work it out', S.dayLimit, d)}${own('foodDay', 'Daily food limit', 'Leave empty and I work it out', S.foodDay, f)}</section><p class="note stop" id="dnote" aria-live="polite" hidden></p><p class="note" id="bnote" hidden></p><h3>Split by category</h3><p class="mut">The suggestion is a starting point for a student. You can change it.</p><button type="button" class="btn ghost" data-a="useSplit">Use the suggested split</button><section class="card list">${budgets()}</section>`; };
 // A daily limit can't be more than the monthly budget shared across this month's days.
 const tooHigh = (tot, d, food, fd) => {
   const m = monthOf(today()), n = monthDays(m), name = fmtMonth(m).split(' ')[0], cap = x => Math.floor(x / n * 100 + 1e-6) / 100;
@@ -38,6 +52,7 @@ document.addEventListener('input', e => {
   const f = e.target.form; if (!f?.elements.dayLimit) return;
   const v = n => Math.max(0, num(f.elements[n]?.value) || 0), cats = sum(S.cats.filter(c => !c.fund), c => v('b_' + c.id)), tot = v('total') || cats, [, d, fd] = auto(tot, v('b_food'));
   f.elements.total.placeholder = auto(cats, 0)[0]; f.elements.dayLimit.placeholder = d; f.elements.foodDay.placeholder = fd;
+  const sg = suggest(tot); $$('[data-sug]', f).forEach(x => { x.textContent = sugText(sg[x.dataset.sug], tot); });
   const dn = $('#dnote', f), high = tooHigh(tot, v('dayLimit'), v('b_food'), v('foodDay')); dn.hidden = !high; dn.textContent = high ? high[1] : '';
   const n = $('#bnote', f), gap = v('total') ? v('total') - cats : 0; n.hidden = Math.abs(gap) < .01; n.textContent = gap > 0 ? `${gbp0(gap)} is not in a category yet. That's fine.` : `Your categories add up to ${gbp0(-gap)} more than your monthly budget. You can still save.`;
 });
@@ -183,7 +198,7 @@ const url = () => location.origin + location.pathname.replace(/index\.html$/, ''
 const H = [
   ['start', 'Start here', () => `<p>Tap <b>+</b> to add anything. The four tabs at the bottom show everything else.</p><p>Tap almost anything to edit or delete it. If you delete by mistake, tap <b>Undo</b>.</p>`],
   ['add', 'Adding things quickly', () => `<p>Tap <b>+</b>, then <b>Just say it</b>. If it doesn't listen, tap the mic on your iPhone keyboard and speak.</p><ul><li>“matcha 38 dollars”</li><li>“lunch 52 HKD Islam Food”</li><li>“ran out of rice”</li><li>“add eggs to list”</li><li>“remind me to email my tutor”</li></ul><p>“Dollars” means Hong Kong dollars. Say “pounds” for £.</p><p><b>Again?</b> repeats a common buy in one tap.</p>`],
-  ['budget', 'How the budget works', () => `<ul><li><b>Change it any time:</b> Budget › Change budget and daily limit. Type your own monthly budget, daily limit and daily food limit. The daily limits can't add up to more than the month.</li><li>If you leave the daily limit empty, the app shares your monthly budget across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
+  ['budget', 'How the budget works', () => `<ul><li><b>Change it any time:</b> Budget › Change budget and daily limit. Type your own monthly budget, daily limit and daily food limit. The daily limits can't add up to more than the month.</li><li><b>Use the suggested split</b> shares your month out for you: 45% food, 20% shopping, 15% transport, 12% miscellaneous and 8% phone. It's only a starting point.</li><li>If you leave the daily limit empty, the app shares your monthly budget across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
   ['food', 'Food and groceries', () => `<p>Each meal you add shows on your Feed and in Food. Home cooked prices don't count in the budget, because your groceries already do.</p><p>In Groceries, tap <b>Ran out</b> and the item moves to your shopping list. Tap an item at home to set how long it lasts.</p>`],
   ['receipts', 'Scanning receipts', () => `<ol><li>Lay it flat in good light. Fill the photo with the receipt.</li><li>Tap <b>+</b>, then <b>Receipt</b>.</li><li>Check every item. The reader makes mistakes, mostly with Chinese and faded ink.</li><li>Pick a section for each item, then save.</li></ol><p>If you already logged the same amount with Apple Pay, the app offers to replace it, so it isn't counted twice.</p><p>To use it with no internet, save the reader first: Settings › Receipt reader.</p>`],
   ['plan', 'Plan and focus', () => `<p><b>My list for today</b> is yours to write each morning, on the Feed or in Plan. Ticked tasks are gone the next day. Tasks you didn't finish stay, so nothing is forgotten.</p><p>Want something every day? Add it in Settings › Routines. Routines reset each day. Deadlines turn orange a week before and red 2 days before.</p><p>The focus timer stays right if you leave the app. It can't ring while the app is closed, so set an iPhone timer too if you need a sound.</p>`],
