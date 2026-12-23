@@ -85,3 +85,4 @@ a.card:active,button.card:active,.tile:active,.chip:active{transform:translateY(
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .day-add{margin:10px 0 4px}
 .stop{color:var(--bad);font-weight:500}
+.split-row{flex-wrap:wrap;row-gap:6px}.split-row .grow{flex:1 1 104px;overflow-wrap:normal}.boxes{display:flex;gap:10px;margin-left:auto}.boxes .pound{gap:4px}.boxes .pound input{width:76px;padding-inline:8px}.boxes .pc{width:56px!important}

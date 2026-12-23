@@ -1,5 +1,5 @@
 // Feed, budget overview, spending and category pages.
-import {S, esc, sum, today, monthOf, monthDays, addMonth, addDays, diff, fmtDay, fmtShort, fmtMonth, fmtDate, nice, weekStart, gbp, gbp0, hk, rate, txHK, cat, subOf, label, daily, monthBudget, dayBudget, spentOn, spentMonth, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, save} from './core.js';
+import {S, catTotal, esc, sum, today, monthOf, monthDays, addMonth, addDays, diff, fmtDay, fmtShort, fmtMonth, fmtDate, nice, weekStart, gbp, gbp0, hk, rate, txHK, cat, subOf, label, daily, monthBudget, dayBudget, spentOn, spentMonth, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, save} from './core.js';
 import {icon} from './icons.js';
 import {views, act, form, chg, ui, route, change, render, sheet, closeSheet, toast, withUndo, top, tabs, bar, split, field, input, money, catSelect, stars, ph, empty, bad, after, $, softRender} from './ui.js';
 
@@ -77,7 +77,7 @@ views.budget = () => {
   return `${top('Budget')}${budgetTabs('budget')}${monthNav()}
   <section class="card trim"><small>${now ? 'Spent this month' : 'Spent in ' + fmtMonth(m)}</small><p class="big"><b>${gbp(sp)}</b> of ${gbp0(b)}</p>${bar(sp, b)}<span class="hk">${hk(sp * rate())} of ${hk(b * rate())}</span>
   <p>${left < 0 ? `<b class="badc">${gbp(-left)} over budget</b>` : `<b>${gbp(left)} left</b>`}${now ? ` · ${days} day${days > 1 ? 's' : ''} to go${left > 0 ? ` · about £${Math.floor(left / days)} a day` : ''}` : ''}</p>
-  <p>Daily limit: <b>${gbp(dayBudget(m))}</b>${S.dayLimit ? ' · set by you' : ' · worked out for you'}</p><button class="btn small ghost" data-a="budgetEdit">${b ? 'Change budget and daily limit' : 'Set my budget'}</button></section>
+  <p>Daily limit: <b>${gbp(dayBudget(m))}</b>${S.dayLimit ? ' · set by you' : ' · worked out for you'}</p>${S.total > catTotal() + .5 && catTotal() ? `<p>Left over to save: <b>${gbp0(S.total - catTotal())}</b></p>` : ''}<button class="btn small ghost" data-a="budgetEdit">${b ? 'Change budget and daily limit' : 'Set my budget'}</button></section>
   <section class="card list">${S.cats.map(c => { const v = sum(catTx(c.id, m), t => t.gbp), o = ui.openCat === c.id; return `<div class="cat"><button class="catrow" data-a="openCat" data-v="${c.id}" aria-expanded="${o}">${icon(c.icon)}<span class="grow"><span class="spread"><b>${esc(c.name)}</b><span>${gbp(v)}${c.budget ? ` / ${gbp0(c.budget)}` : ''}</span></span>${bar(v, c.budget || Math.max(b, v), c.color)}${c.fund ? '<small>Own fund · not in your monthly budget</small>' : ''}</span>${icon('down', 'chev')}</button>
     ${o ? `<div class="subs">${c.subs.map(s => `<p class="spread"><span>${esc(s.name)}</span><span>${gbp(sum(catTx(c.id, m).filter(t => subOf(t.cat, t.sub).id === s.id), t => t.gbp))}</span></p>`).join('')}<a class="link" href="#/cat/${c.id}">Open ${esc(c.name)} page ›</a></div>` : ''}</div>`; }).join('')}</section>
   <div class="two"><a class="card" href="#/settings/income">${icon('coin')}<small>Next money in</small>${nx ? `<b>${gbp0(nx.amt)}</b><small>${esc(nx.name)}<br>${nx.rough ? 'around ' : ''}${fmtShort(nx.date)}</small>` : '<b>None set</b><small>Tap to add</small>'}</a>
