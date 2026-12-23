@@ -38,6 +38,7 @@ export const defaults = () => ({
     {id: 'misc', name: 'Miscellaneous', color: '#A8B47A', icon: 'box', budget: 0, subs: [sub('laundry', 'Laundry'), sub('printing', 'Printing'), sub('other', 'Other')]},
     {id: 'trips', name: 'Trips', color: '#72B0AB', icon: 'plane', budget: 0, fund: true, subs: [sub('taiwan', 'Taiwan'), sub('malaysia', 'Malaysia')]}
   ],
+  total: 0, dayLimit: 0, foodDay: 0, // typed by her; 0 = work it out
   pot: 0, incomes: [], tx: [], meals: [], receipts: [], list: [], stock: [], tasks: [], deadlines: [],
   routines: {
     am: [{id: 'a1', t: 'Drink water'}, {id: 'a2', t: 'Skincare and SPF'}, {id: 'a3', t: 'Pack bag: keys, Octopus, charger'}],
@@ -121,8 +122,10 @@ export const subOf = (c, s) => { const k = cat(c); return k.subs.find(x => x.id 
 export const label = t => `${cat(t.cat).name} › ${subOf(t.cat, t.sub).name}`;
 export const fundCat = id => !!cat(id).fund;
 export const daily = () => S.tx.filter(t => !fundCat(t.cat));           // trips use their own fund
-export const monthBudget = () => sum(S.cats.filter(c => !c.fund), c => c.budget);
-export const dayBudget = (m = monthOf(today())) => monthBudget() / monthDays(m);
+export const catTotal = () => sum(S.cats.filter(c => !c.fund), c => c.budget);
+export const monthBudget = () => +S.total || catTotal();
+export const dayBudget = (m = monthOf(today())) => +S.dayLimit || monthBudget() / monthDays(m);
+export const foodDay = () => +S.foodDay || cat('food').budget / monthDays(monthOf(today()));
 export const spentOn = d => sum(daily().filter(t => t.date === d), t => t.gbp);
 export const spentMonth = m => sum(daily().filter(t => monthOf(t.date) === m), t => t.gbp);
 export const catTx = (id, m) => S.tx.filter(t => cat(t.cat).id === id && (cat(id).fund || monthOf(t.date) === m));

@@ -1,17 +1,17 @@
 // Food diary and groceries.
-import {S, esc, sum, today, monthOf, gbp, gbp0, hk, rate, txHK, cat, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, tk, save, photos, monthDays, estimate, addToList, markOut, restock, lowStock, diff, fmtShort, nice, findSame, key} from './core.js';
+import {S, foodDay, esc, sum, today, monthOf, gbp, gbp0, hk, rate, txHK, cat, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, tk, save, photos, monthDays, estimate, addToList, markOut, restock, lowStock, diff, fmtShort, nice, findSame, key} from './core.js';
 import {icon} from './icons.js';
 import {views, act, form, chg, ui, change, render, sheet, closeSheet, toast, withUndo, top, seg, chips, split, field, input, radios, check, money, stars, starPick, micArea, ph, empty, bad, shrink, setDirty, $} from './ui.js';
 import {subColor} from './money.js';
 
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=halal+food+near+me';
 views.food = () => {
-  const m = monthOf(today()), f = cat('food'), ts = catTx('food', m), sp = sum(ts, t => t.gbp), left = f.budget / monthDays(m) - sum(ts.filter(t => t.date === today()), t => t.gbp);
+  const m = monthOf(today()), f = cat('food'), ts = catTx('food', m), sp = sum(ts, t => t.gbp), left = foodDay() - sum(ts.filter(t => t.date === today()), t => t.gbp);
   const parts = f.subs.map(s => ({n: s.name, v: sum(ts.filter(t => t.sub === s.id), t => t.gbp), c: subColor(f, s.id)}));
   const ms = S.meals.filter(x => !!x.home === (ui.foodTab === 'home') && (ui.foodF === 'all' || (ui.foodF === 'top' ? x.rating >= 4 : x.type === ui.foodF))).sort(ui.foodF === 'top' ? (a, b) => b.rating - a.rating || byTime(a, b) : byTime);
   return `${top('Food')}<div class="two btns"><a class="btn ghost" href="#/groceries">${icon('basket')}Groceries</a><a class="btn ghost" href="${MAPS}" target="_blank" rel="noopener">${icon('pin')}Halal (Maps)</a></div>
   <section class="card trim"><small>Food budget this month</small><p class="big"><b>${gbp(sp)}</b> of ${gbp0(f.budget)}</p>${split(parts)}<span class="hk">${hk(sp * rate())} of ${hk(f.budget * rate())}</span>
-  <div class="legend">${parts.map(p => `<span><i style="background:${p.c}"></i>${esc(p.n)} <b>${gbp(p.v)}</b></span>`).join('')}</div><p>${left >= 0 ? `<b>${gbp(left)}</b> left for food today` : `<b class="badc">${gbp(-left)}</b> over for food today`}</p></section>
+  <div class="legend">${parts.map(p => `<span><i style="background:${p.c}"></i>${esc(p.n)} <b>${gbp(p.v)}</b></span>`).join('')}</div><p>${left >= 0 ? `<b>${gbp(left)}</b> left for food today` : `<b class="badc">${gbp(-left)}</b> over for food today`} <small>(limit ${gbp(foodDay())})</small></p><button class="btn small ghost" data-a="budgetEdit">Change my limits</button></section>
   ${seg('foodTab', [['eat', 'Eating out'], ['home', 'Home cooked']], ui.foodTab)}${chips('foodF', [['all', 'All'], ['meal', 'Meals'], ['drink', 'Drinks'], ['top', 'Top rated']], ui.foodF)}
   ${ms.length ? `<div class="grid">${ms.slice(0, ui.foodN || 40).map(x => `<button class="card dishc" data-a="mealOpen" data-id="${x.id}">${ph(x.photo, x.type, 'sq')}<span class="body"><b>${esc(x.dish)}</b><small>${esc(x.place || (x.home ? 'Home' : ''))}</small>${x.desc ? `<span class="clip">${esc(x.desc)}</span>` : ''}<span class="spread">${x.rating ? `<span class="rate1">${icon('star', 'on')}${x.rating}<small>/5</small></span>` : '<span></span>'}${x.amt > 0 ? `<b>${gbp(x.gbp)}</b>` : ''}</span>${x.halal ? '<span class="tag halal">Halal</span>' : ''}</span></button>`).join('')}</div>${ms.length > (ui.foodN || 40) ? '<button class="btn ghost" data-a="foodMore">Show more</button>' : ''}` : `<div class="card">${empty(ui.foodF === 'drink' ? 'cup' : 'bowl', 'Nothing here yet', 'Add a meal and it shows here.')}</div>`}
   <button class="btn" data-a="mealNew">+ Add a meal or drink</button>`;

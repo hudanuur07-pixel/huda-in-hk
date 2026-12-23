@@ -6,6 +6,7 @@
 - [x] 3 Receipts: scan on the phone, check screen, price history
 - [x] 4 Plan: to-do, deadlines, routines, calendar file, focus timer
 - [x] 5 Voice, Apple Pay log, reminder, Help guides
+- [x] Own monthly budget, daily limit and daily food limit, editable from the Budget page
 - [x] 6 Dark mode, text sizes, contrast checks
 - [x] Tested in a phone-sized Chromium browser, light, dark and offline
 

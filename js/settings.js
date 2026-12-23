@@ -1,5 +1,5 @@
 // First-time setup, settings, backup and help.
-import {S, defaults, normalise, setState, esc, uid, num, gbp, gbp0, hk, rate, today, isDate, fmtDate, fmtShort, save, photos, usedPhotos, real, clearExamples, addExamples, cat, sum, dk, sweepPhotos, monthBudget} from './core.js';
+import {S, defaults, normalise, setState, esc, uid, num, gbp, gbp0, hk, rate, today, isDate, fmtDate, fmtShort, save, photos, usedPhotos, real, clearExamples, addExamples, cat, sum, dk, sweepPhotos, monthBudget, catTotal, monthDays, monthOf} from './core.js';
 import {icon, CAT_ICONS} from './icons.js';
 import {views, act, form, chg, ui, change, render, sheet, closeSheet, toast, withUndo, ask, top, seg, field, input, radios, check, bad, shareFile, go, $, $$, after} from './ui.js';
 import {fetchRate} from './money.js';
@@ -19,6 +19,17 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { app
 let skipGate = false;
 const HOME = `<ol class="steps"><li>Tap the <b>Share</b> button in Safari ${icon('share')} (you may need to tap <b>•••</b> first).</li><li>Scroll down. Tap <b>Add to Home Screen</b>.</li><li>Keep <b>Open as Web App</b> on, if you see it.</li><li>Tap <b>Add</b>. Then open the app from your home screen.</li></ol>`;
 const budgets = () => S.cats.map(c => `<label class="bud">${icon(c.icon)}<span class="grow">${esc(c.name)}${c.fund ? '<small>Total fund, not monthly</small>' : ''}</span><span class="pound">£<input name="b_${c.id}" inputmode="decimal" autocomplete="off" value="${c.budget || ''}" placeholder="0" aria-label="${esc(c.name)} budget in pounds"></span></label>`).join('');
+const own = (n, t, hint, v, ph) => `<label class="bud"><span class="grow">${t}<small>${hint}</small></span><span class="pound">£<input name="${n}" inputmode="decimal" autocomplete="off" value="${v || ''}" placeholder="${ph}" aria-label="${t} in pounds"></span></label>`;
+const auto = (tot, food) => { const d = monthDays(monthOf(today())); return [tot, tot / d, food / d].map(x => x.toFixed(2).replace(/\.00$/, '')); };
+const allBudgets = () => { const [t, d, f] = auto(monthBudget(), cat('food').budget); return `<section class="card list trim">${own('total', 'Monthly budget', 'Leave empty to add up your categories', S.total, auto(catTotal(), 0)[0])}${own('dayLimit', 'Daily limit', 'Leave empty and I work it out', S.dayLimit, d)}${own('foodDay', 'Daily food limit', 'Leave empty and I work it out', S.foodDay, f)}</section><p class="note" id="bnote" hidden></p><h3>Split by category</h3><section class="card list">${budgets()}</section>`; };
+// keep the grey "worked out" numbers right while she types
+document.addEventListener('input', e => {
+  const f = e.target.form; if (!f?.elements.dayLimit) return;
+  const v = n => Math.max(0, num(f.elements[n]?.value) || 0), cats = sum(S.cats.filter(c => !c.fund), c => v('b_' + c.id)), tot = v('total') || cats, [, d, fd] = auto(tot, v('b_food'));
+  f.elements.total.placeholder = auto(cats, 0)[0]; f.elements.dayLimit.placeholder = d; f.elements.foodDay.placeholder = fd;
+  const n = $('#bnote', f), gap = v('total') ? v('total') - cats : 0; n.hidden = Math.abs(gap) < .01; n.textContent = gap > 0 ? `${gbp0(gap)} is not in a category yet. That's fine.` : `Your categories add up to ${gbp0(-gap)} more than your monthly budget.`;
+});
+act.budgetEdit = () => sheet('My budget', `<form data-f="budgets">${allBudgets()}<div class="stack"><button class="btn">Save</button></div></form>`);
 const incRow = i => `<button type="button" class="tx" data-a="incEdit" data-id="${i.id}">${icon('coin')}<span class="grow"><b>${esc(i.name)}</b><small>${i.got ? 'Arrived' : i.date ? `${i.rough ? 'Around ' : ''}${fmtDate(i.date)}` : 'Date not known yet'}</small></span><b>${gbp0(i.amt)}</b></button>`;
 const incomes = () => `${S.incomes.length ? `<div class="list">${[...S.incomes].sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map(incRow).join('')}</div>` : '<p class="mut">Nothing added yet.</p>'}<button type="button" class="btn ghost" data-a="incNew">+ Add money coming in</button>`;
 views.setup = () => {
@@ -27,7 +38,7 @@ views.setup = () => {
   const head = `<p class="mut">Step ${s} of 5</p><div class="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
   const b = {
     1: () => `${icon('cup', 'xxl')}<h1>Welcome</h1><p>A calm place for your money and your meals in Hong Kong. Everything stays on this phone.</p><form data-f="su1">${field('Your name', input('name', S.name))}${foot()}</form><label class="btn ghost scan">I have a starter or backup file<input type="file" accept=".json,application/json" class="sr" data-c="restore"></label>`,
-    2: () => `<h1>Your budgets</h1><p>How much each month? You can change these any time.</p><form data-f="su2"><section class="card list">${budgets()}</section>${foot()}</form>`,
+    2: () => `<h1>Your budgets</h1><p>How much each month? You can change these any time.</p><form data-f="su2">${allBudgets()}${foot()}</form>`,
     3: () => `<h1>Money coming in</h1><form data-f="su3">${incomes()}<div class="f"><label class="bud">${icon('lock')}<span class="grow">Emergency pot<small>Locked away. Not in your budget.</small></span><span class="pound">£<input name="pot" inputmode="decimal" autocomplete="off" value="${S.pot || ''}" placeholder="0"></span></label></div>${foot()}</form>`,
     4: () => `<h1>Dates and rate</h1><form data-f="su4"><div class="two">${field('You arrive', input('arrive', S.arrive, 'type="date"'))}${field('You leave', input('end', S.end, 'type="date"'))}</div>${rateBits()}${foot()}</form>`,
     5: () => `<h1>Nearly done</h1>${alone() ? `<section class="card"><p class="good"><b>You're in the home-screen app. Perfect.</b></p></section>` : `<section class="card"><h2>Add to your home screen</h2>${HOME}</section>`}<section class="card"><h2>Backups</h2><p>Your data is only on this phone. Once a week the app will remind you to save a copy to iCloud Drive.</p></section><form data-f="su5">${check('ex', 'Show me example data to start with', !S.tx.length)}${foot('Start')}</form>`
@@ -38,7 +49,7 @@ act.skipGate = () => { skipGate = true; render(); };
 const step = n => { S.step = n; save(); render(true); };
 act.stepBack = () => step(S.step - 1);
 form.su1 = (f, v) => { S.name = v.name.trim() || 'there'; step(2); };
-const saveBudgets = v => S.cats.forEach(c => { if (v['b_' + c.id] !== undefined) c.budget = Math.max(0, num(v['b_' + c.id]) || 0); });
+const saveBudgets = v => { for (const k of ['total', 'dayLimit', 'foodDay']) if (v[k] !== undefined) S[k] = Math.max(0, num(v[k]) || 0); S.cats.forEach(c => { if (v['b_' + c.id] !== undefined) c.budget = Math.max(0, num(v['b_' + c.id]) || 0); }); };
 form.su2 = (f, v) => { saveBudgets(v); step(3); };
 form.su3 = (f, v) => { S.pot = Math.max(0, num(v.pot) || 0); step(4); };
 form.su4 = (f, v) => { if (!saveDates(f, v)) return; if (!saveRate(f, v)) return; step(5); };
@@ -54,7 +65,7 @@ const BK = ['settings', 'Settings'];
 const pages = {
   look: () => `${top('Appearance', {back: BK})}<section class="card"><h2>Colours</h2>${seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], S.theme)}<h2>Text size</h2>${seg('size', [['0', 'A'], ['1', 'A+'], ['2', 'A++']], String(S.size))}<p>This is how your text looks.</p></section>`,
   you: () => `${top('You and your trip', {back: BK})}<form class="card" data-f="you">${field('Your name', input('name', S.name))}<div class="two">${field('You arrive', input('arrive', S.arrive, 'type="date"'))}${field('You leave', input('end', S.end, 'type="date"'))}</div>${rateBits()}<button class="btn">Save</button></form>`,
-  cats: () => `${top('Budgets', {back: BK})}<form data-f="budgets"><section class="card list">${budgets()}</section><p class="mut">Monthly total: <b>${gbp0(monthBudget())}</b>. Trips are separate.</p><button class="btn">Save budgets</button></form><h2 class="sec">Categories</h2><section class="card list">${S.cats.map(c => `<button class="tx" data-a="catEdit" data-id="${c.id}">${icon(c.icon)}<span class="grow"><b>${esc(c.name)}</b><small>${c.subs.map(s => esc(s.name)).join(', ')}</small></span><i class="sw" style="background:${c.color}"></i></button>`).join('')}</section><button class="btn ghost" data-a="catNew">+ Add a category</button>`,
+  cats: () => `${top('Budgets', {back: BK})}<form data-f="budgets">${allBudgets()}<p class="mut">Trips have their own fund. You can change that amount too.</p><button class="btn">Save budgets</button></form><h2 class="sec">Categories</h2><section class="card list">${S.cats.map(c => `<button class="tx" data-a="catEdit" data-id="${c.id}">${icon(c.icon)}<span class="grow"><b>${esc(c.name)}</b><small>${c.subs.map(s => esc(s.name)).join(', ')}</small></span><i class="sw" style="background:${c.color}"></i></button>`).join('')}</section><button class="btn ghost" data-a="catNew">+ Add a category</button>`,
   income: () => `${top('Money coming in', {back: BK})}<section class="card">${incomes()}</section><form class="card" data-f="pot">${field('Emergency pot (£)', input('pot', S.pot, 'inputmode="decimal"'), 'Locked away. It is never counted in your budget.')}<button class="btn">Save pot</button></form>`,
   routines: () => `${top('Routines', {back: BK})}${listEd('routines.am', 'Morning')}${listEd('routines.pm', 'Evening')}`,
   subjects: () => `${top('Subjects', {back: BK})}${listEd('subjects', 'Focus timer subjects')}`,
@@ -73,7 +84,7 @@ act.size = b => { S.size = +b.dataset.v; applyLook(); change(); };
 act.ocrLang = b => { S.ocrLang = b.dataset.v; change(); };
 act.ocrGet = async b => { b.disabled = true; b.textContent = 'Saving…'; try { await ocrPrepare(); toast('Saved. Receipts work offline now.'); } catch { toast('Could not download. Check your internet.'); } render(); };
 form.you = (f, v) => { if (!saveDates(f, v) || !saveRate(f, v)) return; S.name = v.name.trim(); change(); toast('Saved'); fetchRate(); };
-form.budgets = (f, v) => { saveBudgets(v); change(); toast('Budgets saved'); };
+form.budgets = (f, v) => { saveBudgets(v); if ($('.sheet')) closeSheet(); change(); toast('Budget saved'); };
 form.pot = (f, v) => { S.pot = Math.max(0, num(v.pot) || 0); change(); toast('Saved'); };
 chg.againAuto = e => { S.againAuto = e.checked; save(); }; chg.remind = e => { S.reminderOn = e.checked; save(); };
 
@@ -160,7 +171,7 @@ const url = () => location.origin + location.pathname.replace(/index\.html$/, ''
 const H = [
   ['start', 'Start here', () => `<p>Tap <b>+</b> to add anything. The four tabs at the bottom show everything else.</p><p>Tap almost anything to edit or delete it. If you delete by mistake, tap <b>Undo</b>.</p>`],
   ['add', 'Adding things quickly', () => `<p>Tap <b>+</b>, then <b>Just say it</b>. If it doesn't listen, tap the mic on your iPhone keyboard and speak.</p><ul><li>“matcha 38 dollars”</li><li>“lunch 52 HKD Islam Food”</li><li>“ran out of rice”</li><li>“add eggs to list”</li><li>“remind me to email my tutor”</li></ul><p>“Dollars” means Hong Kong dollars. Say “pounds” for £.</p><p><b>Again?</b> repeats a common buy in one tap.</p>`],
-  ['budget', 'How the budget works', () => `<ul><li><b>Today's budget</b> is your monthly budget shared across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
+  ['budget', 'How the budget works', () => `<ul><li><b>Change it any time:</b> Budget › Change budget and daily limit. Type your own monthly budget, daily limit and daily food limit.</li><li>If you leave the daily limit empty, the app shares your monthly budget across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
   ['food', 'Food and groceries', () => `<p>Each meal you add shows on your Feed and in Food. Home cooked prices don't count in the budget, because your groceries already do.</p><p>In Groceries, tap <b>Ran out</b> and the item moves to your shopping list. Tap an item at home to set how long it lasts.</p>`],
   ['receipts', 'Scanning receipts', () => `<ol><li>Lay it flat in good light. Fill the photo with the receipt.</li><li>Tap <b>+</b>, then <b>Receipt</b>.</li><li>Check every item. The reader makes mistakes, mostly with Chinese and faded ink.</li><li>Pick a section for each item, then save.</li></ol><p>If you already logged the same amount with Apple Pay, the app offers to replace it, so it isn't counted twice.</p><p>To use it with no internet, save the reader first: Settings › Receipt reader.</p>`],
   ['plan', 'Plan and focus', () => `<p>Routines reset each day. Deadlines turn orange a week before and red 2 days before.</p><p>The focus timer stays right if you leave the app. It can't ring while the app is closed, so set an iPhone timer too if you need a sound.</p>`],
