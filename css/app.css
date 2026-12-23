@@ -83,3 +83,4 @@ a.card:active,button.card:active,.tile:active,.chip:active{transform:translateY(
 #toast{position:fixed;z-index:50;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 146px + var(--kb,0px));max-width:420px;margin:0 auto;background:#2B2622;color:#fff;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 2px 0 #0F0D0B,0 6px 20px #0003;visibility:hidden;opacity:0;transform:translateY(8px);transition:.18s}#toast.show{visibility:visible;opacity:1;transform:none}#toast button{min-height:44px;padding:0 10px;font-weight:600;color:#FDC1B4;text-decoration:underline;flex:none}#toast{min-height:48px}
 @media(max-width:350px){.two.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.day-add{margin:10px 0 4px}

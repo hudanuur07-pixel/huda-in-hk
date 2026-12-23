@@ -10,6 +10,7 @@
 - [x] 6 Dark mode, text sizes, contrast checks
 - [x] Tested in a phone-sized Chromium browser, light, dark and offline
 
+- [x] My list for today: write your own list each morning
 - [x] Security check: blocks harmful backup files, hidden code, hidden framing; keeps a daily safe copy
 
 ## Next

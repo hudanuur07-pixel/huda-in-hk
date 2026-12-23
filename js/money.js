@@ -32,6 +32,11 @@ const rateCard = () => {
 
 /* ---------- feed ---------- */
 export const taskRow = t => `<button class="todo ${t.done ? 'done' : ''}" data-a="taskTick" data-id="${t.id}" role="checkbox" aria-checked="${!!t.done}"><span class="bx">${icon('check')}</span><span>${esc(t.t)}</span></button>`;
+/* write-your-own list: one box, add as many as you like */
+export const dayAdd = () => `<form class="inline day-add" data-f="dayAdd"><input id="dayin" name="t" autocomplete="off" enterkeyhint="done" aria-label="Add to today's list" placeholder="Write a task"><button type="button" class="round" data-a="dictate" data-t="t" aria-label="Speak the task">${icon('mic')}</button><button class="round dark" aria-label="Add">${icon('plus')}</button></form>`;
+form.dayAdd = (f, v) => { const t = v.t.trim(); if (!t) return bad(f, 't', 'Write a task first'); real(); S.tasks.push({id: uid(), t: t[0].toUpperCase() + t.slice(1), done: false, on: '', date: today()}); change(); $('#dayin')?.focus(); };
+export const fresh = () => !S.tasks.some(t => t.date === today());
+export const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning. What do you want to do today?' : 'What do you want to do today?'; };
 export const todays = () => S.tasks.filter(t => t.done ? t.on === today() : !t.date || t.date <= today());
 views.feed = () => {
   const d = today(), n = diff(S.arrive, d), sp = spentOn(d), db = dayBudget(), left = db - sp, m = monthOf(d), ws = weekStart(d);
@@ -48,7 +53,7 @@ views.feed = () => {
     <span class="hk">${hk(sp * rate())} of ${hk(db * rate())}</span>
     <span class="tags"><span class="tag">Week ${gbp0(wk)} / ${gbp0(db * 7)}</span><span class="tag">Month ${gbp0(spentMonth(m))} / ${gbp0(monthBudget())}</span></span></a>
   ${rateCard()}
-  <section class="card"><div class="spread"><h2>Today's to-do</h2><a class="link" href="#/plan">${tt.length ? `${dn} of ${tt.length} done` : 'Open plan'}</a></div>${show.length ? show.map(taskRow).join('') : '<p class="mut">Nothing to do yet. Tap + to add a task.</p>'}</section>
+  <section class="card"><div class="spread"><h2>My list for today</h2><a class="link" href="#/plan">${tt.length ? `${dn} of ${tt.length} done` : 'Open plan'}</a></div>${fresh() ? `<p>${greet()}</p>` : ''}${show.map(taskRow).join('')}${dayAdd()}</section>
   <h2 class="sec">Food diary</h2>
   ${posts.length ? posts.slice(0, ui.feedN).map(post).join('') : `<div class="card">${empty('bowl', 'No meals yet', 'Tap + then “Meal or drink”.')}</div>`}
   ${posts.length > ui.feedN ? '<button class="btn ghost" data-a="feedMore">Show more</button>' : ''}`;

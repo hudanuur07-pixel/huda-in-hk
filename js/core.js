@@ -41,7 +41,7 @@ export const defaults = () => ({
   total: 0, dayLimit: 0, foodDay: 0, // typed by her; 0 = work it out
   pot: 0, incomes: [], tx: [], meals: [], receipts: [], list: [], stock: [], tasks: [], deadlines: [],
   routines: {
-    am: [{id: 'a1', t: 'Drink water'}, {id: 'a2', t: 'Skincare and SPF'}, {id: 'a3', t: 'Pack bag: keys, Octopus, charger'}],
+    am: [], // she writes her own list each morning
     pm: [{id: 'p1', t: "Log today's spending"}, {id: 'p2', t: 'Skincare'}, {id: 'p3', t: 'Charge phone and laptop'}]
   },
   done: {date: '', ids: []},
@@ -115,7 +115,9 @@ export const normalise = raw => {
   o.stock = rows(r.stock, x => ({id: cId(x.id), name: cName(x.name), days: Math.round(cN(x.days, 0, 3650)), since: cD(x.since, now), out: !!x.out}));
   o.tasks = rows(r.tasks, x => ({id: cId(x.id), t: cName(x.t), done: !!x.done, on: cD(x.on), date: cD(x.date)}));
   o.deadlines = rows(r.deadlines, x => ({id: cId(x.id), t: cName(x.t), start: cD(x.start), due: cD(x.due, now), done: !!x.done}));
-  o.routines = {am: texts(obj(r.routines).am), pm: texts(obj(r.routines).pm)};
+  // the first version came with a ready-made morning list: take it out if she never changed it
+  const old = {a1: 'Drink water', a2: 'Skincare and SPF', a3: 'Pack bag: keys, Octopus, charger'};
+  o.routines = {am: texts(obj(r.routines).am).filter(x => old[x.id] !== x.t), pm: texts(obj(r.routines).pm)};
   o.done = {date: cD(obj(r.done).date), ids: (Array.isArray(obj(r.done).ids) ? r.done.ids : []).map(cId).filter(Boolean)};
   o.subjects = texts(r.subjects);
   const t = {...d.timer, ...obj(r.timer)}, b = t.back && typeof t.back === 'object' ? t.back : null;
