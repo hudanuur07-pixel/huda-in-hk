@@ -31,5 +31,5 @@ const F = {
   close: `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>`,
   share: `<path d="M12 15V3M7.500 7L12 2.700 16.500 7M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
 };
-export const icon = (n, c) => wrap(F[n] || F.box, c);
+export const icon = (n, c) => wrap(Object.hasOwn(F, n) ? F[n] : F.box, c);
 export const CAT_ICONS = ['bowl', 'bag', 'train', 'phone', 'box', 'plane', 'cup', 'basket', 'coin', 'calendar'];

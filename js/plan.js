@@ -44,7 +44,7 @@ act.ics = async b => {
 };
 
 /* ---------- focus timer: works from the clock, so it stays right when the app is closed ---------- */
-const used = () => S.timer.before + (S.timer.on ? (Date.now() - S.timer.start) / 1000 : 0);
+const used = () => S.timer.before + (S.timer.on ? Math.max(0, Date.now() - S.timer.start) / 1000 : 0);
 const left = () => Math.max(0, S.timer.len - used());
 const mm = s => { s = Math.ceil(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const fmtMin = m => m >= 60 ? `${Math.floor(m / 60)}h ${Math.round(m % 60)}m` : `${Math.round(m)} min`;

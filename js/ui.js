@@ -19,11 +19,12 @@ const spots = {};
 export const render = top => {
   let [r, ...a] = route();
   if (!S.setup) r = 'setup';
-  if (!views[r]) r = 'feed';
+  if (!Object.hasOwn(views, r)) { r = 'feed'; a = []; }
   const v = $('#view'), id = r + '/' + a.join('/');
   if (last && last !== id) spots[last] = scrollY;
   const y = last === id ? scrollY : 0;
-  v.innerHTML = views[r](...a);
+  try { v.innerHTML = views[r](...a); }
+  catch (e) { console.warn(e); v.innerHTML = `<div class="card">${empty('box', 'This page had a problem', 'Your data is still here. Try another tab, or make a backup.')}<a class="btn" href="#/settings/backup">Make a backup</a></div>`; }
   v.className = 'v-' + r;
   document.body.classList.toggle('bare', r === 'setup');
   $('#tabs').innerHTML = TABS.map(([h, n, i]) => `<a href="#/${h}" class="${PARENT[r] === h ? 'on' : ''}" ${PARENT[r] === h ? 'aria-current="page"' : ''}>${icon(i)}<span>${n}</span></a>`).join('');

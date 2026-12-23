@@ -2,6 +2,8 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.frankfurter.dev https://open.er-api.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Huda in HK</title>
 <meta name="robots" content="noindex,nofollow">
@@ -28,12 +30,7 @@
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/splash-1320x2868.png">
 <link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
-<script>
-(function(){try{var t=localStorage.theme||'auto',z=localStorage.size||'0',h=document.documentElement;
-var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
-h.dataset.theme=d?'dark':'light';h.dataset.size=z;
-document.querySelector('meta[name=theme-color]').content=d?'#2A251F':'#F5F0E8';}catch(e){}})();
-</script>
+<script src="js/boot.js"></script>
 </head>
 <body>
 <main id="view" tabindex="-1"></main>

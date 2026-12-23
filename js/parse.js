@@ -77,7 +77,7 @@ export const findTime = s => { const m = s.match(/(?:^|\D)(\d{1,2}):(\d{2})(?::\
 /* each line: date | amount | shop */
 export const parsePay = text => String(text).split(/\r?\n/).map(l => l.trim()).filter(l => l.includes('|')).map(raw => {
   const p = raw.replace(/^HUDA-PAY\|/, '').split('|').map(x => x.trim()), m = parseMoney(p[1]);
-  return m && m.amt > 0 ? {raw, date: findDate(p[0]) || dk(), time: findTime(p[0]) || '12:00', ...m, name: p.slice(2).join(' ').trim() || 'Apple Pay'} : null;
+  return m && m.amt > 0 ? {raw: raw.slice(0, 380), date: findDate(p[0]) || dk(), time: findTime(p[0]) || '12:00', ...m, name: p.slice(2).join(' ').trim() || 'Apple Pay'} : null;
 }).filter(Boolean);
 
 /* ---------- receipts ---------- */

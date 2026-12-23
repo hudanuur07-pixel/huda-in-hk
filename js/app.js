@@ -10,11 +10,15 @@ import {applyLook} from './settings.js';
 import {catchLink} from './quick.js';
 
 const start = async () => {
+  if (window.FRAMED) return;
   $('#fab').innerHTML = icon('plus');
-  try { await load(); } catch (e) {
+  let from;
+  try { from = await load(); } catch (e) {
     console.warn(e);
     $('#view').innerHTML = '<div class="setup"><h1>I can\'t open your data</h1><p>Close the app fully and open it again. If this keeps happening, restart your phone.</p><p>Your data has not been deleted.</p></div>'; return;
   }
+  if (from === 'safe') setTimeout(() => toast('Your data was damaged, so I opened the last safe copy. Check your newest entries.'), 600);
+  if (from === 'lost') setTimeout(() => toast('Your data was damaged. Tap “I have a starter or backup file” to restore it.'), 600);
   applyLook(); tick(); catchLink(); render();
   addEventListener('hashchange', () => { if (catchLink()) return render(); closeSheet(); render(); });
   let day = new Date().toDateString();

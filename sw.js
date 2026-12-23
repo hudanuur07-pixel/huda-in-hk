@@ -1,10 +1,10 @@
 // Offline cache. When any app file changes, change VERSION so phones pick up the update.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'huda-shell-' + VERSION;
 const OCR = 'huda-ocr-1'; // big receipt-reader files: kept between versions
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/core.js', 'js/icons.js', 'js/parse.js', 'js/ui.js', 'js/money.js',
+  'js/boot.js', 'js/app.js', 'js/core.js', 'js/icons.js', 'js/parse.js', 'js/ui.js', 'js/money.js',
   'js/food.js', 'js/receipts.js', 'js/plan.js', 'js/settings.js', 'js/quick.js',
   'fonts/fraunces.woff2', 'fonts/lexend.woff2', 'fonts/lexend-ext.woff2',
   'icons/icon-192.png', 'icons/apple-touch-icon.png'

@@ -74,7 +74,7 @@ export const catchLink = () => {
   const h = location.hash, m = h.match(/^#\/?add\?(.*)$/); if (!m) return false;
   history.replaceState(null, '', '#/feed');
   const q = new URLSearchParams(m[1]), a = parseMoney(q.get('amount'), q.get('currency')), shop = (q.get('merchant') || 'Apple Pay').slice(0, 80);
-  if (!a || !(a.amt > 0)) return false;
+  if (!a || !(a.amt > 0) || a.amt > 1e6) return false;
   setTimeout(() => {
     if (ios && !alone()) { // Safari and the home-screen app keep separate data on iPhone
       const l = `HUDA-PAY|${today()} ${tk()}|${a.cur} ${a.amt}|${shop}`;
@@ -94,8 +94,8 @@ form.payText = (f, v) => payCheck(v.t);
 const payCheck = text => {
   const n = {}; const all = parsePay(text).map(p => { n[p.raw] = (n[p.raw] || 0) + 1; return {...p, id: n[p.raw] > 1 ? p.raw + '#' + n[p.raw] : p.raw}; });
   if (!all.length) return sheet('Nothing found', '<p>I could not find any spends in that. Each line should look like this:</p><p><b>date | amount | shop</b></p>');
-  pend = all.filter(p => !S.seen.includes(p.id));
+  const old = new Set(S.seen); pend = all.filter(p => p.amt <= 1e6 && !old.has(p.id)); const more = Math.max(0, pend.length - 100); pend = pend.slice(0, 100);
   if (!pend.length) return sheet('All up to date', '<p>You have already added every spend in this file.</p>');
-  sheet(`${pend.length} new spend${pend.length > 1 ? 's' : ''}`, `<form data-f="payAdd"><p class="mut">Untick any you don't want. Check each category.</p>${pend.map((p, i) => { const [c, s] = guess(p.name, p.name, S), same = findSame(p.amt, p.cur, p.date) || S.tx.find(t => !t.ex && t.date === p.date && t.cur === p.cur && Math.abs(t.amt - p.amt) < .06) || S.receipts.find(r => !r.ex && r.date === p.date && r.cur === p.cur && Math.abs(r.items.reduce((a, x) => a + x.price, 0) - p.amt) < .06); return `<div class="ri">${check('on' + i, `<b>${esc(p.name)}</b> · ${p.cur === 'GBP' ? gbp(p.amt) : 'HK$' + p.amt.toFixed(2)}<small>${nice(p.date)}, ${p.time}${same ? ' · <span class="warn">looks already logged</span>' : ''}</small>`, !same)}${catSelect('c' + i, `${c}/${s}`).replace('<select', '<select aria-label="Category"')}</div>`; }).join('')}<div class="stack"><button class="btn">Add ticked spends</button></div></form>`);
+  sheet(`${pend.length} new spend${pend.length > 1 ? 's' : ''}`, `<form data-f="payAdd"><p class="mut">Untick any you don't want. Check each category.${more ? ` Showing 100. Choose the file again for the other ${more}.` : ''}</p>${pend.map((p, i) => { const [c, s] = guess(p.name, p.name, S), same = findSame(p.amt, p.cur, p.date) || S.tx.find(t => !t.ex && t.date === p.date && t.cur === p.cur && Math.abs(t.amt - p.amt) < .06) || S.receipts.find(r => !r.ex && r.date === p.date && r.cur === p.cur && Math.abs(r.items.reduce((a, x) => a + x.price, 0) - p.amt) < .06); return `<div class="ri">${check('on' + i, `<b>${esc(p.name)}</b> · ${p.cur === 'GBP' ? gbp(p.amt) : 'HK$' + p.amt.toFixed(2)}<small>${nice(p.date)}, ${p.time}${same ? ' · <span class="warn">looks already logged</span>' : ''}</small>`, !same)}${catSelect('c' + i, `${c}/${s}`).replace('<select', '<select aria-label="Category"')}</div>`; }).join('')}<div class="stack"><button class="btn">Add ticked spends</button></div></form>`);
 };
 form.payAdd = (f, v) => { let n = 0; pend.forEach((p, i) => { if (v['on' + i]) { const [c, s] = v['c' + i].split('/'); real(); addTx({name: p.name, place: p.name, amt: p.amt, cur: p.cur, cat: c, sub: s, date: p.date, time: p.time, src: 'pay'}); n++; } S.seen.push(p.id); }); S.seen = S.seen.slice(-2000); S.lastPay = today(); closeSheet(); change(); toast(n ? `${n} added` : 'Nothing added'); };

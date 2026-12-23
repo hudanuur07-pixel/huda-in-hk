@@ -1,5 +1,5 @@
 // First-time setup, settings, backup and help.
-import {S, defaults, normalise, setState, esc, uid, num, gbp, gbp0, hk, rate, today, isDate, fmtDate, fmtShort, save, photos, usedPhotos, real, clearExamples, addExamples, cat, sum, dk, sweepPhotos, monthBudget, catTotal, monthDays, monthOf} from './core.js';
+import {S, kv, defaults, normalise, setState, esc, uid, num, gbp, gbp0, hk, rate, today, isDate, fmtDate, fmtShort, save, photos, usedPhotos, real, clearExamples, addExamples, cat, sum, dk, sweepPhotos, monthBudget, catTotal, monthDays, monthOf} from './core.js';
 import {icon, CAT_ICONS} from './icons.js';
 import {views, act, form, chg, ui, change, render, sheet, closeSheet, toast, withUndo, ask, top, seg, field, input, radios, check, bad, shareFile, go, $, $$, after} from './ui.js';
 import {fetchRate} from './money.js';
@@ -74,7 +74,7 @@ const pages = {
   reader: () => { setTimeout(async () => { const e = $('#rdr'); if (e) e.innerHTML = await ocrReady() ? '<b class="good">Ready. Works with no internet.</b>' : '<b>Not saved on this phone yet.</b>'; }); return `${top('Receipt reader', {back: BK})}<section class="card"><p id="rdr">Checking…</p><p>The reader is about 9 MB. Save it once on Wi-Fi and it works in airplane mode.</p><button class="btn" data-a="ocrGet">Save it to my phone</button></section><section class="card"><h2>Language</h2>${seg('ocrLang', [['both', 'English + Chinese'], ['eng', 'English only']], S.ocrLang)}<p class="mut">English only is faster.</p></section>`; },
   backup: () => `${top('Backup', {back: BK})}<section class="card trim"><p>Last backup: <b>${ago(S.lastBackup)}</b></p><p>One file with everything, including photos.</p><button class="btn" data-a="backup">Make a backup</button></section><section class="card"><h2>Restore</h2><p>This replaces what is in the app now.</p><label class="btn ghost scan">Choose a backup file<input type="file" accept=".json,application/json" class="sr" data-c="restore"></label></section><section class="card"><h2>Start again</h2>${S.ex ? '<button class="btn ghost" data-a="clearEx">Clear example data</button>' : S.tx.length ? '' : '<button class="btn ghost" data-a="exAdd">Show example data</button>'}<button class="btn danger" data-a="wipe">Delete everything</button></section>`
 };
-views.settings = p => pages[p] ? pages[p]() : `${top('Settings', {back: ['feed', 'Feed']})}<section class="card list">${link('look', 'Appearance', `${{light: 'Light', dark: 'Dark', auto: 'Auto'}[S.theme]} · Text ${['A', 'A+', 'A++'][S.size]}`, 'gear')}${link('you', 'You and your trip', 'Name, dates, exchange rate', 'plane')}</section>
+views.settings = p => p && Object.hasOwn(pages, p) ? pages[p]() : `${top('Settings', {back: ['feed', 'Feed']})}<section class="card list">${link('look', 'Appearance', `${{light: 'Light', dark: 'Dark', auto: 'Auto'}[S.theme]} · Text ${['A', 'A+', 'A++'][S.size]}`, 'gear')}${link('you', 'You and your trip', 'Name, dates, exchange rate', 'plane')}</section>
  <section class="card list">${link('cats', 'Budgets and categories', `${gbp0(monthBudget())} a month`, 'coin')}${link('income', 'Money coming in', `${S.incomes.filter(i => !i.got).length} to come · pot ${gbp0(S.pot)}`, 'lock')}${link('again', '“Again?” items', 'One-tap repeats', 'cup')}</section>
  <section class="card list">${link('routines', 'Routines', 'Morning and evening', 'task')}${link('subjects', 'Focus subjects', S.subjects.length + ' subjects', 'timer')}</section>
  <section class="card list">${link('links', 'iPhone links', `Apple Pay ${S.lastPay ? 'on' : 'not used yet'} · Reminder ${S.reminderOn ? 'on' : 'off'}`, 'phone')}${link('reader', 'Receipt reader', 'Works offline once saved', 'receipt')}${link('backup', 'Backup and restore', `Last backup: ${ago(S.lastBackup)}`, 'box')}</section>
@@ -150,13 +150,13 @@ chg.restore = async el => {
     for (const [k, b] of Object.entries(j.data.budgets || {})) { const c = S.cats.find(c => c.id === k); if (c) c.budget = +b || 0; }
     for (const k of ['name', 'arrive', 'end', 'pot']) if (j.data[k] !== undefined) S[k] = j.data[k];
     if (Array.isArray(j.data.incomes)) S.incomes = j.data.incomes.map(i => ({id: uid(), ...i}));
-    change(); return toast('Your starting numbers are in. Tap Next to check them.');
+    setState(S); change(); return toast('Your starting numbers are in. Tap Next to check them.');
   }
   const yes = async () => {
     try {
       const old = S; // photos first: if this fails, nothing has been replaced
-      for (const [k, d] of Object.entries(j.photos || {})) if (/^data:image\//.test(d)) await photos.set(k, d);
-      setState(j.state); S.lastBackup = S.lastBackup || Date.parse(j.made) || 0; await save(); if (old !== S) await sweepPhotos();
+      for (const [k, d] of Object.entries(j.photos || {})) if (/^[\w-]{1,64}$/.test(k) && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) await photos.set(k, d);
+      setState(j.state); $('#toast').innerHTML = ''; S.lastBackup = S.lastBackup || Date.parse(j.made) || 0; await save(); if (old !== S) await sweepPhotos();
       applyLook(); location.hash = '#/feed'; render(true); toast('Restored');
     } catch (e) { console.warn(e); toast('Restore did not finish. Try again.'); }
   };
@@ -164,7 +164,7 @@ chg.restore = async el => {
   ask('Restore this backup?', `Made ${j.made ? fmtDate(dk(new Date(j.made))) : 'earlier'}, with ${n} spend${n === 1 ? '' : 's'}. It replaces everything in the app now.`, 'Restore', yes);
 };
 act.exAdd = () => { addExamples(); change(); go('feed'); };
-act.wipe = () => ask('Delete everything?', 'All spending, meals, photos and settings will go. This cannot be undone. Make a backup first if you might want it.', 'Delete everything', async () => { setState(defaults()); await photos.clear(); await save(); applyLook(); location.hash = '#/feed'; render(true); });
+act.wipe = () => ask('Delete everything?', 'All spending, meals, photos and settings will go. This cannot be undone. Make a backup first if you might want it.', 'Delete everything', async () => { setState(defaults()); $('#toast').className = ''; await photos.clear(); await save(); await kv.set('safe', null); await kv.set('damaged', null); applyLook(); location.hash = '#/feed'; render(true); });
 
 /* ---------- help ---------- */
 const url = () => location.origin + location.pathname.replace(/index\.html$/, '');

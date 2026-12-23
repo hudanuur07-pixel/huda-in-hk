@@ -79,14 +79,54 @@ export const photos = {
 };
 
 export let S = defaults();
+/* Everything loaded or restored goes through here. It keeps only known fields with safe values,
+   so a damaged or booby-trapped backup file can't crash the app or run code in it. */
+const cId = v => /^[\w-]{1,64}$/.test(v) && typeof v !== 'object' ? String(v) : '';
+const cS = (v, n = 300) => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '';
+const cN = (v, lo = 0, hi = 1e7, d = 0) => { v = typeof v === 'number' || typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const cD = (v, d = '') => typeof v === 'string' && isDate(v) ? v : d;
+const cT = (v, d = '12:00') => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? String(v) : d;
+const one = (v, ok, d = ok[0]) => ok.includes(v) ? v : d;
+const cur = v => one(v, ['HKD', 'GBP']);
+const col = v => /^#[0-9a-f]{6}$/i.test(v) ? String(v) : '#7E7436';
+const rows = (v, f) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object' && !Array.isArray(x)).map(x => { const o = f(x); if ('id' in o && !o.id) o.id = uid(); if (x.ex === true) o.ex = true; return o; });
+const obj = v => v && typeof v === 'object' ? v : {};
+const cName = v => cS(v).trim() || 'No name';
+const spend = x => ({id: cId(x.id), name: cName(x.name), place: cS(x.place), amt: cN(x.amt, -1e7), cur: cur(x.cur), cat: cId(x.cat) || 'misc', sub: cId(x.sub) || 'other'});
+const cRate = v => cN(v, 1, 100, 10);
+const gb = (x, r) => cN(x.gbp, -1e7, 1e7, cur(x.cur) === 'GBP' ? cN(x.amt, -1e7) : r2(cN(x.amt, -1e7) / r));
+const texts = v => rows(v, x => ({id: cId(x.id), t: cName(x.t)}));
 export const normalise = raw => {
-  const d = defaults(), o = {...d, ...raw};
-  for (const k of Object.keys(d)) {
-    if (Array.isArray(d[k])) { if (!Array.isArray(o[k])) o[k] = d[k]; }
-    else if (d[k] && typeof d[k] === 'object') o[k] = {...d[k], ...(o[k] && typeof o[k] === 'object' ? o[k] : {})};
-  }
-  for (const c of d.cats) if (['food', 'misc', 'trips'].includes(c.id) && !o.cats.some(x => x.id === c.id)) o.cats.push(c);
-  for (const c of o.cats) if (!Array.isArray(c.subs) || !c.subs.length) c.subs = [sub(uid(), 'Other')];
+  const d = defaults(), r = {...d, ...obj(raw)}, o = {}, now = today();
+  o.v = 1; o.setup = !!r.setup; o.step = Math.round(cN(r.step, 1, 5, 1)); o.ex = !!r.ex; o.name = cS(r.name, 60);
+  o.arrive = cD(r.arrive, d.arrive); o.end = cD(r.end, d.end);
+  const ids = new Set();
+  o.cats = rows(Array.isArray(r.cats) ? r.cats : d.cats, c => { const sid = new Set(); return {id: cId(c.id), name: cName(c.name), color: col(c.color), icon: /^[a-z]{2,12}$/.test(c.icon) ? c.icon : 'box', budget: cN(c.budget), ...(c.id === 'trips' ? {fund: true} : {}), subs: rows(c.subs, s => ({id: cId(s.id), name: cName(s.name)})).filter(s => !sid.has(s.id) && sid.add(s.id))}; }).filter(c => !ids.has(c.id) && ids.add(c.id));
+  for (const c of d.cats) if (['food', 'misc', 'trips'].includes(c.id) && !ids.has(c.id)) o.cats.push(c);
+  const food = o.cats.find(c => c.id === 'food'); // the Food pages need these three
+  for (const s of d.cats[0].subs) if (!food.subs.some(x => x.id === s.id)) food.subs.push(s);
+  for (const c of o.cats) if (!c.subs.length) c.subs = [sub(uid(), 'Other')];
+  for (const k of ['total', 'dayLimit', 'foodDay', 'pot', 'lastBackup', 'firstUse']) o[k] = cN(r[k], 0, k.length > 7 && k !== 'dayLimit' ? 9e12 : 1e7);
+  o.incomes = rows(r.incomes, x => ({id: cId(x.id), name: cName(x.name), amt: cN(x.amt), date: cD(x.date), rough: !!x.rough, got: !!x.got}));
+  o.tx = rows(r.tx, x => { const rt = cRate(x.rate), t = {...spend(x), date: cD(x.date, now), time: cT(x.time), src: cId(x.src) || 'hand', gbp: gb(x, rt), rate: rt}; if (cId(x.meal)) t.meal = cId(x.meal); if (cId(x.receipt)) t.receipt = cId(x.receipt); if (x.note) t.note = cS(x.note, 2000); return t; });
+  o.meals = rows(r.meals, x => { const rt = cRate(x.rate); return {id: cId(x.id), tx: cId(x.tx), dish: cName(x.dish), place: cS(x.place), home: !!x.home, type: one(x.type, ['meal', 'drink']), amt: cN(x.amt), cur: cur(x.cur), gbp: gb(x, rt), rate: rt, rating: Math.round(cN(x.rating, 0, 5)), halal: !!x.halal, desc: cS(x.desc, 5000), photo: cId(x.photo), date: cD(x.date, now), time: cT(x.time)}; });
+  o.receipts = rows(r.receipts, x => ({id: cId(x.id), shop: cS(x.shop), place: cS(x.place), date: cD(x.date, now), time: cT(x.time), cur: cur(x.cur), rate: cRate(x.rate), photo: cId(x.photo), items: rows(x.items, i => ({id: cId(i.id), name: cName(i.name), price: cN(i.price, -1e7), cat: cId(i.cat) || 'misc', sub: cId(i.sub) || 'other', size: cN(i.size) || '', unit: one(i.unit, ['g', 'kg', 'ml', 'l', 'pcs'])}))}));
+  o.list = rows(r.list, x => ({id: cId(x.id), name: cName(x.name), done: !!x.done}));
+  o.stock = rows(r.stock, x => ({id: cId(x.id), name: cName(x.name), days: Math.round(cN(x.days, 0, 3650)), since: cD(x.since, now), out: !!x.out}));
+  o.tasks = rows(r.tasks, x => ({id: cId(x.id), t: cName(x.t), done: !!x.done, on: cD(x.on), date: cD(x.date)}));
+  o.deadlines = rows(r.deadlines, x => ({id: cId(x.id), t: cName(x.t), start: cD(x.start), due: cD(x.due, now), done: !!x.done}));
+  o.routines = {am: texts(obj(r.routines).am), pm: texts(obj(r.routines).pm)};
+  o.done = {date: cD(obj(r.done).date), ids: (Array.isArray(obj(r.done).ids) ? r.done.ids : []).map(cId).filter(Boolean)};
+  o.subjects = texts(r.subjects);
+  const t = {...d.timer, ...obj(r.timer)}, b = t.back && typeof t.back === 'object' ? t.back : null;
+  o.timer = {phase: one(t.phase, ['focus', 'break']), len: cN(t.len, 60, 14400, 1500), start: cN(t.start, 0, 9e12), before: cN(t.before, 0, 14400), on: t.on === true, subject: cS(t.subject), brk: cN(t.brk, 60, 7200, 300), back: b ? {len: cN(b.len, 60, 14400, 1500), before: cN(b.before, 0, 14400)} : null};
+  o.focusLog = rows(r.focusLog, x => ({id: cId(x.id), subject: cS(x.subject), mins: cN(x.mins, 0, 1440), date: cD(x.date, now)}));
+  o.again = rows(r.again, spend); o.againAuto = r.againAuto !== false;
+  const q = {...d.rate, ...obj(r.rate)};
+  o.rate = {v: cRate(q.v), date: cD(q.date), hist: (Array.isArray(q.hist) ? q.hist : []).filter(x => Array.isArray(x) && cD(x[0]) && Number(x[1]) > 0).map(x => [x[0], cRate(x[1])]).slice(-7), mode: one(q.mode, ['live', 'fixed']), fixed: cRate(q.fixed), at: cN(q.at, 0, 9e12)};
+  o.theme = one(r.theme, ['auto', 'light', 'dark']); o.size = one(Number(r.size), [0, 1, 2]);
+  o.seen = (Array.isArray(r.seen) ? r.seen : []).filter(x => typeof x === 'string').map(x => x.slice(0, 400)).slice(-2000);
+  o.lastPay = cD(r.lastPay); o.reminderOn = !!r.reminderOn; o.ocrLang = one(r.ocrLang, ['both', 'eng']);
   return o;
 };
 export const setState = s => { S = normalise(s); };
@@ -98,10 +138,19 @@ export const save = () => {
   chain = chain.then(() => kv.set('state', snap)).catch(e => onFail(e));
   return chain;
 };
+/* Loads the data. If it is damaged, falls back to the safe copy kept from an earlier day. */
 export const load = async () => {
-  const raw = await kv.get('state');
-  if (raw) S = normalise(JSON.parse(raw));
+  const raw = await kv.get('state'); let from = 'new';
+  if (raw) {
+    try { S = normalise(JSON.parse(raw)); from = 'ok'; }
+    catch {
+      await kv.set('damaged', raw); const safe = await kv.get('safe');
+      if (safe) { S = normalise(JSON.parse(safe.raw)); from = 'safe'; await save(); } else from = 'lost';
+    }
+    if (from === 'ok') { const safe = await kv.get('safe'); if (!safe || safe.day !== today()) await kv.set('safe', {day: today(), raw}); }
+  }
   try { localStorage.theme = S.theme; localStorage.size = S.size; } catch { /* private mode */ }
+  return from;
 };
 export const usedPhotos = () => new Set([...S.meals, ...S.receipts].map(x => x.photo).filter(Boolean));
 export const sweepPhotos = async () => { const u = usedPhotos(); for (const k of await photos.keys()) if (!u.has(k)) await photos.del(k); };
@@ -114,7 +163,7 @@ export const gbp = n => { const a = Math.abs(n).toFixed(2).split('.'); return `$
 export const gbp0 = n => Math.abs(n % 1) < .005 || Math.abs(n) >= 100 ? `${n < -.5 ? '-' : ''}£${commas(Math.abs(n).toFixed(0))}` : gbp(n);
 export const hk = n => `${n < -.04 ? '-' : ''}HK$${commas(Math.abs(n).toFixed(Math.abs(n) >= 1000 ? 0 : 1).replace(/\.0$/, ''))}`;
 export const txHK = t => t.cur === 'HKD' ? +t.amt : t.gbp * (t.rate || rate());
-export const num = s => { const n = parseFloat(String(s ?? '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); return isFinite(n) ? n : NaN; };
+export const num = s => { const n = parseFloat(String(s ?? '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/[^\d.-]/g, '')); return isFinite(n) && Math.abs(n) <= 1e7 ? n : NaN; };
 
 /* ---------- categories and totals ---------- */
 export const cat = id => S.cats.find(c => c.id === id) || S.cats.find(c => c.id === 'misc');

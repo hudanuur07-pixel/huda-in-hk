@@ -10,6 +10,8 @@
 - [x] 6 Dark mode, text sizes, contrast checks
 - [x] Tested in a phone-sized Chromium browser, light, dark and offline
 
+- [x] Security check: blocks harmful backup files, hidden code, hidden framing; keeps a daily safe copy
+
 ## Next
 - [x] Online: https://hudanuur07-pixel.github.io/huda-in-hk/
 - [ ] Test on a real iPhone: camera, voice, share sheet, calendar, airplane mode
