@@ -21,19 +21,24 @@ const HOME = `<ol class="steps"><li>Tap the <b>Share</b> button in Safari ${icon
 const budgets = () => S.cats.map(c => `<label class="bud">${icon(c.icon)}<span class="grow">${esc(c.name)}${c.fund ? '<small>Total fund, not monthly</small>' : ''}</span><span class="pound">£<input name="b_${c.id}" inputmode="decimal" autocomplete="off" value="${c.budget || ''}" placeholder="0" aria-label="${esc(c.name)} budget in pounds"></span></label>`).join('');
 const own = (n, t, hint, v, ph) => `<label class="bud"><span class="grow">${t}<small>${hint}</small></span><span class="pound">£<input name="${n}" inputmode="decimal" autocomplete="off" value="${v || ''}" placeholder="${ph}" aria-label="${t} in pounds"></span></label>`;
 const auto = (tot, food) => { const d = monthDays(monthOf(today())); return [tot, tot / d, food / d].map(x => x.toFixed(2).replace(/\.00$/, '')); };
-const allBudgets = () => { const [t, d, f] = auto(monthBudget(), cat('food').budget); return `<section class="card list trim">${own('total', 'Monthly budget', 'Leave empty to add up your categories', S.total, auto(catTotal(), 0)[0])}${own('dayLimit', 'Daily limit', 'Leave empty and I work it out', S.dayLimit, d)}${own('foodDay', 'Daily food limit', 'Leave empty and I work it out', S.foodDay, f)}</section>${(x => `<p class="mut" id="dnote" aria-live="polite" ${x ? '' : 'hidden'}>${x}</p>`)(dayNote(monthBudget(), S.dayLimit, cat('food').budget, S.foodDay))}<p class="note" id="bnote" hidden></p><h3>Split by category</h3><section class="card list">${budgets()}</section>`; };
-// A daily limit above the worked-out amount is always allowed. This only explains what it means.
-const dayNote = (tot, d, food, fd) => {
-  const m = monthOf(today()), n = monthDays(m), name = fmtMonth(m).split(' ')[0], over = (x, b) => x > 0 && b > 0 && x * n > b + .5;
-  const say = (x, b, w) => `${gbp0(x)} a day${w} is fine. If you spent it every day in ${name}, that's ${gbp0(x * n)}, which is ${gbp0(x * n - b)} over your ${gbp0(b)}.`;
-  return [over(d, tot) ? say(d, tot, '') : '', over(fd, food) ? say(fd, food, ' for food') : ''].filter(Boolean).join(' ');
+const allBudgets = () => { const [t, d, f] = auto(monthBudget(), cat('food').budget); return `<section class="card list trim">${own('total', 'Monthly budget', 'Leave empty to add up your categories', S.total, auto(catTotal(), 0)[0])}${own('dayLimit', 'Daily limit', 'Leave empty and I work it out', S.dayLimit, d)}${own('foodDay', 'Daily food limit', 'Leave empty and I work it out', S.foodDay, f)}</section><p class="note stop" id="dnote" aria-live="polite" hidden></p><p class="note" id="bnote" hidden></p><h3>Split by category</h3><section class="card list">${budgets()}</section>`; };
+// A daily limit can't be more than the monthly budget shared across this month's days.
+const tooHigh = (tot, d, food, fd) => {
+  const m = monthOf(today()), n = monthDays(m), name = fmtMonth(m).split(' ')[0], cap = x => Math.floor(x / n * 100 + 1e-6) / 100;
+  const say = (x, c, b, w) => `${gbp(x)} a day${w} is too much. ${gbp0(b)} for ${name} is ${gbp(c)} a day at most.`;
+  if (d > 0 && tot > 0 && d > cap(tot)) return ['dayLimit', say(d, cap(tot), tot, '')];
+  if (fd > 0 && food > 0 && fd > cap(food)) return ['foodDay', say(fd, cap(food), food, ' for food')];
+  if (fd > 0 && !food && tot > 0 && fd > cap(tot)) return ['foodDay', say(fd, cap(tot), tot, ' for food')];
+  return null;
 };
+const typed = v => { const g = k => Math.max(0, num(v[k]) || 0); return [g('total') || sum(S.cats.filter(c => !c.fund), c => g('b_' + c.id)), g('dayLimit'), g('b_food'), g('foodDay')]; };
+const limitsOk = (f, v) => { const t = tooHigh(...typed(v)); return t ? bad(f, t[0], t[1]) : true; };
 // keep the grey "worked out" numbers right while she types
 document.addEventListener('input', e => {
   const f = e.target.form; if (!f?.elements.dayLimit) return;
   const v = n => Math.max(0, num(f.elements[n]?.value) || 0), cats = sum(S.cats.filter(c => !c.fund), c => v('b_' + c.id)), tot = v('total') || cats, [, d, fd] = auto(tot, v('b_food'));
   f.elements.total.placeholder = auto(cats, 0)[0]; f.elements.dayLimit.placeholder = d; f.elements.foodDay.placeholder = fd;
-  const dn = $('#dnote', f), msg = dayNote(tot, v('dayLimit'), v('b_food'), v('foodDay')); dn.hidden = !msg; dn.textContent = msg;
+  const dn = $('#dnote', f), high = tooHigh(tot, v('dayLimit'), v('b_food'), v('foodDay')); dn.hidden = !high; dn.textContent = high ? high[1] : '';
   const n = $('#bnote', f), gap = v('total') ? v('total') - cats : 0; n.hidden = Math.abs(gap) < .01; n.textContent = gap > 0 ? `${gbp0(gap)} is not in a category yet. That's fine.` : `Your categories add up to ${gbp0(-gap)} more than your monthly budget. You can still save.`;
 });
 act.budgetEdit = () => sheet('My budget', `<form data-f="budgets">${allBudgets()}<div class="stack"><button class="btn">Save</button></div></form>`);
@@ -57,7 +62,7 @@ const step = n => { S.step = n; save(); render(true); };
 act.stepBack = () => step(S.step - 1);
 form.su1 = (f, v) => { S.name = v.name.trim() || 'there'; step(2); };
 const saveBudgets = v => { for (const k of ['total', 'dayLimit', 'foodDay']) if (v[k] !== undefined) S[k] = Math.max(0, num(v[k]) || 0); S.cats.forEach(c => { if (v['b_' + c.id] !== undefined) c.budget = Math.max(0, num(v['b_' + c.id]) || 0); }); };
-form.su2 = (f, v) => { saveBudgets(v); step(3); };
+form.su2 = (f, v) => { if (!limitsOk(f, v)) return; saveBudgets(v); step(3); };
 form.su3 = (f, v) => { S.pot = Math.max(0, num(v.pot) || 0); step(4); };
 form.su4 = (f, v) => { if (!saveDates(f, v)) return; if (!saveRate(f, v)) return; step(5); };
 form.su5 = (f, v) => { S.setup = true; S.firstUse = S.firstUse || Date.now(); if (v.ex && !S.tx.length) addExamples(); history.replaceState(null, '', '#/feed'); change(); scrollTo(0, 0); fetchRate(); navigator.storage?.persist?.().catch(() => {}); };
@@ -91,7 +96,7 @@ act.size = b => { S.size = +b.dataset.v; applyLook(); change(); };
 act.ocrLang = b => { S.ocrLang = b.dataset.v; change(); };
 act.ocrGet = async b => { b.disabled = true; b.textContent = 'Saving…'; try { await ocrPrepare(); toast('Saved. Receipts work offline now.'); } catch { toast('Could not download. Check your internet.'); } render(); };
 form.you = (f, v) => { if (!saveDates(f, v) || !saveRate(f, v)) return; S.name = v.name.trim(); change(); toast('Saved'); fetchRate(); };
-form.budgets = (f, v) => { saveBudgets(v); if ($('.sheet')) closeSheet(); change(); toast('Budget saved'); };
+form.budgets = (f, v) => { if (!limitsOk(f, v)) return; saveBudgets(v); if ($('.sheet')) closeSheet(); change(); toast('Budget saved'); };
 form.pot = (f, v) => { S.pot = Math.max(0, num(v.pot) || 0); change(); toast('Saved'); };
 chg.againAuto = e => { S.againAuto = e.checked; save(); }; chg.remind = e => { S.reminderOn = e.checked; save(); };
 
@@ -178,7 +183,7 @@ const url = () => location.origin + location.pathname.replace(/index\.html$/, ''
 const H = [
   ['start', 'Start here', () => `<p>Tap <b>+</b> to add anything. The four tabs at the bottom show everything else.</p><p>Tap almost anything to edit or delete it. If you delete by mistake, tap <b>Undo</b>.</p>`],
   ['add', 'Adding things quickly', () => `<p>Tap <b>+</b>, then <b>Just say it</b>. If it doesn't listen, tap the mic on your iPhone keyboard and speak.</p><ul><li>“matcha 38 dollars”</li><li>“lunch 52 HKD Islam Food”</li><li>“ran out of rice”</li><li>“add eggs to list”</li><li>“remind me to email my tutor”</li></ul><p>“Dollars” means Hong Kong dollars. Say “pounds” for £.</p><p><b>Again?</b> repeats a common buy in one tap.</p>`],
-  ['budget', 'How the budget works', () => `<ul><li><b>Change it any time:</b> Budget › Change budget and daily limit. Type your own monthly budget, daily limit and daily food limit.</li><li>If you leave the daily limit empty, the app shares your monthly budget across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
+  ['budget', 'How the budget works', () => `<ul><li><b>Change it any time:</b> Budget › Change budget and daily limit. Type your own monthly budget, daily limit and daily food limit. The daily limits can't add up to more than the month.</li><li>If you leave the daily limit empty, the app shares your monthly budget across the days of the month.</li><li><b>About £X a day</b> is what is left, shared across the days left.</li><li><b>Trips</b> has its own fund. Trip spending does not touch your monthly budget.</li><li>The <b>emergency pot</b> is never counted.</li><li>Each spend keeps the exchange rate from the day you added it.</li></ul><p>Change budgets in Settings › Budgets and categories.</p>`],
   ['food', 'Food and groceries', () => `<p>Each meal you add shows on your Feed and in Food. Home cooked prices don't count in the budget, because your groceries already do.</p><p>In Groceries, tap <b>Ran out</b> and the item moves to your shopping list. Tap an item at home to set how long it lasts.</p>`],
   ['receipts', 'Scanning receipts', () => `<ol><li>Lay it flat in good light. Fill the photo with the receipt.</li><li>Tap <b>+</b>, then <b>Receipt</b>.</li><li>Check every item. The reader makes mistakes, mostly with Chinese and faded ink.</li><li>Pick a section for each item, then save.</li></ol><p>If you already logged the same amount with Apple Pay, the app offers to replace it, so it isn't counted twice.</p><p>To use it with no internet, save the reader first: Settings › Receipt reader.</p>`],
   ['plan', 'Plan and focus', () => `<p><b>My list for today</b> is yours to write each morning, on the Feed or in Plan. Ticked tasks are gone the next day. Tasks you didn't finish stay, so nothing is forgotten.</p><p>Want something every day? Add it in Settings › Routines. Routines reset each day. Deadlines turn orange a week before and red 2 days before.</p><p>The focus timer stays right if you leave the app. It can't ring while the app is closed, so set an iPhone timer too if you need a sound.</p>`],

@@ -84,3 +84,4 @@ a.card:active,button.card:active,.tile:active,.chip:active{transform:translateY(
 @media(max-width:350px){.two.btns{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .day-add{margin:10px 0 4px}
+.stop{color:var(--bad);font-weight:500}

@@ -175,8 +175,8 @@ export const fundCat = id => !!cat(id).fund;
 export const daily = () => S.tx.filter(t => !fundCat(t.cat));           // trips use their own fund
 export const catTotal = () => sum(S.cats.filter(c => !c.fund), c => c.budget);
 export const monthBudget = () => +S.total || catTotal();
-export const dayBudget = (m = monthOf(today())) => +S.dayLimit || monthBudget() / monthDays(m);
-export const foodDay = () => +S.foodDay || cat('food').budget / monthDays(monthOf(today()));
+export const dayBudget = (m = monthOf(today())) => { const most = monthBudget() / monthDays(m); return S.dayLimit > 0 && (S.dayLimit < most || !most) ? S.dayLimit : most; }; // a longer month never goes over budget
+export const foodDay = () => { const most = cat('food').budget / monthDays(monthOf(today())); return S.foodDay > 0 && (S.foodDay < most || !most) ? S.foodDay : most; };
 export const spentOn = d => sum(daily().filter(t => t.date === d), t => t.gbp);
 export const spentMonth = m => sum(daily().filter(t => monthOf(t.date) === m), t => t.gbp);
 export const catTx = (id, m) => S.tx.filter(t => cat(t.cat).id === id && (cat(id).fund || monthOf(t.date) === m));
