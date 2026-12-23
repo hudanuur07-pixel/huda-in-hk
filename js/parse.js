@@ -80,6 +80,41 @@ export const parsePay = text => String(text).split(/\r?\n/).map(l => l.trim()).f
   return m && m.amt > 0 ? {raw: raw.slice(0, 380), date: findDate(p[0]) || dk(), time: findTime(p[0]) || '12:00', ...m, name: p.slice(2).join(' ').trim() || 'Apple Pay'} : null;
 }).filter(Boolean);
 
+/* A screenshot of the card's list in Wallet: shop and amount on one line, then place and "Yesterday", "2 hours ago" or a date. */
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const shift = n => { const d = new Date(); d.setDate(d.getDate() - n); return dk(d); };
+const when = l => {
+  let m; const s = l.toLowerCase();
+  if (/yesterday/.test(s)) return shift(1);
+  if ((m = s.match(/(\d+)\s*(minute|min|hour|hr)s?\s*ago/))) return dk(new Date(Date.now() - m[1] * (m[2][0] === 'm' ? 6e4 : 36e5)));
+  if ((m = s.match(/(\d+)\s*days?\s*ago/))) return shift(+m[1]);
+  if (/\btoday\b|\bnow\b|an hour ago|a minute ago/.test(s)) return shift(0);
+  if (findDate(l)) return findDate(l);
+  if ((m = s.match(/\b(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/))) { const y = new Date().getFullYear(), k = mk(y, MN.indexOf(m[2]) + 1, m[1]); return k > dk() ? mk(y - 1, MN.indexOf(m[2]) + 1, m[1]) : k; }
+  const i = DAYS.findIndex(d => new RegExp('\\b' + d + '\\b').test(s)); if (i >= 0) return shift(((new Date().getDay() - i + 7) % 7) || 7);
+  return '';
+};
+export const parseWallet = text => {
+  const out = []; let item = null, prev = '';
+  for (const raw of String(text).split(/\n/)) {
+    const l = raw.replace(/\s+/g, ' ').trim(); if (!l) continue;
+    const m = l.match(/([+\-–−]\s?)?(HK\s?[$S]|HKD|GBP|£|\$)\s?(\d{1,3}(?:,\d{3})+|\d+)[.,](\d{2})(?!\d)/i);
+    if (m) {
+      item = null;
+      if (/\b(balance|available|credit limit|total|statement|minimum|due|spending)\b/i.test(l + ' ' + prev) || /\+/.test(m[1] || '')) { prev = ''; continue; }
+      const tidy = x => x.replace(/^(?:[^\p{L}\p{N}]+|\S\s+(?=\S{2}))+/u, '').replace(/[^\p{L}\p{N})]+$/u, '').trim();
+      const name = tidy(l.slice(0, m.index)) || tidy(prev); prev = '';
+      const amt = parseFloat(m[3].replace(/,/g, '') + '.' + m[4]); if (!(amt > 0)) continue;
+      item = {name: (name || 'Apple Pay').slice(0, 80), amt, cur: /£|GBP/i.test(m[2]) ? 'GBP' : 'HKD', date: when(l.slice(m.index + m[0].length))};
+      out.push(item); continue;
+    }
+    if (item) { if (/declined|refund|cancelled/i.test(l)) { out.pop(); item = null; } else if (!item.date) item.date = when(l); }
+    prev = l;
+  }
+  let last = ''; // newest first: a missing date copies the one above
+  return out.map(x => { last = x.date || last || dk(); return `${last} | ${x.cur === 'GBP' ? '£' : 'HK$'}${x.amt.toFixed(2)} | ${x.name}`; }).join('\n');
+};
+
 /* ---------- receipts ---------- */
 const SHOPS = [[/parkn|百佳/i, 'ParknShop'], [/wel+come|惠康/i, 'Wellcome'], [/\bfusion\b/i, 'Fusion'], [/market ?place/i, 'Market Place'], [/donki|don don/i, 'Don Don Donki'], [/mannings|萬寧|万宁/i, 'Mannings'], [/watsons|屈臣氏/i, 'Watsons'], [/\bikea\b|宜家/i, 'IKEA'], [/uniqlo/i, 'Uniqlo'], [/7-?eleven|7-11/i, '7-Eleven'], [/circle ?k/i, 'Circle K'], [/\baeon\b/i, 'AEON'], [/\bmuji\b|無印/i, 'MUJI'], [/sasa|莎莎/i, 'Sasa'], [/city ?super/i, "city'super"], [/\byata\b|一田/i, 'YATA'], [/marks ?& ?spencer|\bM&S\b/i, 'M&S'], [/hey ?tea|喜茶/i, 'HeyTea'], [/starbucks/i, 'Starbucks'], [/mcdonald|麥當勞/i, "McDonald's"], [/tesco/i, 'Tesco'], [/sainsbury/i, "Sainsbury's"], [/\bboots\b/i, 'Boots'], [/759/i, '759 Store']];
 const SKIP = /sub ?-?total|^\W*total|grand total|total due|\btotal\b|\bcash\b|change|octopus|visa|master ?card|amex|alipay|wechat|payme|\bpay(?:ment)?\b|\bcard\b|balance|amount|rounding|\bpoints?\b|\btel\b|\bvat\b|\btax\b|\bdate\b|invoice|receipt no|合[計计]|[總总][計计額额]|小[計计]|找[續续贖]|現金|八達通|餘額|信用卡|service charge fee/i;

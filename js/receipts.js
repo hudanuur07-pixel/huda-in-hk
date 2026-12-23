@@ -37,6 +37,7 @@ const toGrey = src => new Promise((ok, no) => {
     const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0, c.width, c.height);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data, h = new Uint32Array(256);
     for (let i = 0; i < p.length; i += 4) { const g = p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11 | 0; p[i] = g; h[g]++; }
+    if (h.slice(0, 100).reduce((q, v) => q + v, 0) > c.width * c.height / 2) { for (let i = 0; i < p.length; i += 4) p[i] = 255 - p[i]; h.reverse(); } // white writing on black: flip it
     let lo = 0, hi = 255, n = c.width * c.height, a = 0; while (a < n * .02 && lo < 255) a += h[lo++]; a = 0; while (a < n * .1 && hi > 0) a += h[hi--];
     const s = 255 / Math.max(30, hi - lo);
     for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.max(0, Math.min(255, (p[i] - lo) * s));
@@ -44,7 +45,7 @@ const toGrey = src => new Promise((ok, no) => {
   };
   im.src = src;
 });
-const read = async (img, step) => {
+export const read = async (img, step) => {
   if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = OCR_FILES[0]; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Reader not downloaded')); }; document.head.append(s); });
   const w = await window.Tesseract.createWorker(S.ocrLang === 'eng' ? 'eng' : ['eng', 'chi_tra'], 1, {workerPath: OCR_FILES[1], corePath: OCR_FILES[2], langPath: OCR.replace(/\/$/, ''), workerBlobURL: false, cacheMethod: 'none', logger: m => step(m), errorHandler: () => {}});
   try { await w.setParameters({tessedit_pageseg_mode: '6', preserve_interword_spaces: '0'}); return (await w.recognize(await toGrey(img))).data.text; } finally { w.terminate(); }
