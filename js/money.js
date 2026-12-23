@@ -1,7 +1,7 @@
 // Feed, budget overview, spending and category pages.
-import {S, catTotal, esc, sum, today, monthOf, monthDays, addMonth, addDays, diff, fmtDay, fmtShort, fmtMonth, fmtDate, nice, weekStart, gbp, gbp0, hk, rate, txHK, cat, subOf, label, daily, monthBudget, dayBudget, spentOn, spentMonth, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, save} from './core.js';
+import {S, estimate, catTotal, esc, sum, today, monthOf, monthDays, addMonth, addDays, diff, fmtDay, fmtShort, fmtMonth, fmtDate, nice, weekStart, gbp, gbp0, hk, rate, txHK, cat, subOf, label, daily, monthBudget, dayBudget, spentOn, spentMonth, catTx, byTime, addTx, editTx, real, num, isDate, uid, toGBP, save} from './core.js';
 import {icon} from './icons.js';
-import {views, act, form, chg, ui, route, change, render, sheet, closeSheet, toast, withUndo, top, tabs, bar, split, field, input, money, catSelect, stars, ph, empty, bad, after, $, softRender} from './ui.js';
+import {go, views, act, form, chg, ui, route, change, render, sheet, closeSheet, toast, withUndo, top, tabs, bar, split, field, input, money, catSelect, stars, ph, empty, bad, after, $, softRender} from './ui.js';
 
 /* ---------- exchange rate ---------- */
 export const fetchRate = async force => {
@@ -38,6 +38,14 @@ form.dayAdd = (f, v) => { const t = v.t.trim(); if (!t) return bad(f, 't', 'Writ
 export const fresh = () => !S.tasks.some(t => t.date === today());
 export const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning. What do you want to do today?' : 'What do you want to do today?'; };
 export const todays = () => S.tasks.filter(t => t.done ? t.on === today() : !t.date || t.date <= today());
+/* shopping list on the Feed: add, tick, done. The full page has prices and what is at home. */
+const shopCard = () => {
+  const open = S.list.filter(l => !l.done), got = S.list.filter(l => l.done), show = [...open, ...got].slice(0, 6), more = S.list.length - show.length, tot = sum(open, l => estimate(l.name)?.gbp || 0);
+  return `<section class="card" id="shop"><div class="spread"><h2>Shopping list</h2><a class="link" href="#/groceries" data-a="shopOpen">See all</a></div>${open.length ? `<small>${open.length} to buy${tot > 0 ? ` · about ${gbp(tot)}` : ''}</small>` : `<p>${got.length ? 'You got everything.' : 'What do you need to buy?'}</p>`}
+  ${show.map(l => `<button class="todo ${l.done ? 'done' : ''}" data-a="listTick" data-id="${l.id}" role="checkbox" aria-checked="${l.done}"><span class="bx">${icon('check')}</span><span>${esc(l.name)}</span></button>`).join('')}${more > 0 ? `<p class="mut">And ${more} more</p>` : ''}
+  <form class="inline day-add" data-f="listAdd"><input id="addin" name="name" autocomplete="off" enterkeyhint="done" aria-label="Add to shopping list" placeholder="Eggs, milk, shampoo"><button type="button" class="round" data-a="dictate" data-t="name" aria-label="Speak the item">${icon('mic')}</button><button class="round dark" aria-label="Add">${icon('plus')}</button></form>${got.length ? '<button class="btn small ghost" data-a="listClear">Clear ticked items</button>' : ''}</section>`;
+};
+act.shopOpen = () => { ui.grocTab = 'list'; go('groceries'); };
 views.feed = () => {
   const d = today(), n = diff(S.arrive, d), sp = spentOn(d), db = dayBudget(), left = db - sp, m = monthOf(d), ws = weekStart(d);
   const wk = sum(daily().filter(t => t.date >= ws && t.date <= d), t => t.gbp), tt = todays(), dn = tt.filter(t => t.done).length;
@@ -54,6 +62,7 @@ views.feed = () => {
     <span class="tags"><span class="tag">Week ${gbp0(wk)} / ${gbp0(db * 7)}</span><span class="tag">Month ${gbp0(spentMonth(m))} / ${gbp0(monthBudget())}</span></span></a>
   ${rateCard()}
   <section class="card"><div class="spread"><h2>My list for today</h2><a class="link" href="#/plan">${tt.length ? `${dn} of ${tt.length} done` : 'Open plan'}</a></div>${fresh() ? `<p>${greet()}</p>` : ''}${show.map(taskRow).join('')}${dayAdd()}</section>
+  ${shopCard()}
   <h2 class="sec">Food diary</h2>
   ${posts.length ? posts.slice(0, ui.feedN).map(post).join('') : `<div class="card">${empty('bowl', 'No meals yet', 'Tap + then “Meal or drink”.')}</div>`}
   ${posts.length > ui.feedN ? '<button class="btn ghost" data-a="feedMore">Show more</button>' : ''}`;
