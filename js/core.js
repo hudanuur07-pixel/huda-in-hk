@@ -47,7 +47,7 @@ export const defaults = () => ({
   subjects: [{id: 's1', t: 'Reading'}, {id: 's2', t: 'Coursework'}, {id: 's3', t: 'Revision'}],
   timer: {phase: 'focus', len: 1500, start: 0, before: 0, on: false, subject: 'Reading', brk: 300, back: null},
   focusLog: [], again: [], againAuto: true,
-  rate: {v: 10.4, date: '', hist: [], mode: 'live', fixed: 10.4, at: 0},
+  rate: {v: 10, date: '', hist: [], mode: 'live', fixed: 10, at: 0},
   theme: 'auto', size: 0, lastBackup: 0, firstUse: 0, seen: [], lastPay: '', reminderOn: false, ocrLang: 'both'
 });
 
@@ -106,7 +106,7 @@ export const usedPhotos = () => new Set([...S.meals, ...S.receipts].map(x => x.p
 export const sweepPhotos = async () => { const u = usedPhotos(); for (const k of await photos.keys()) if (!u.has(k)) await photos.del(k); };
 
 /* ---------- money ---------- */
-export const rate = () => (S.rate.mode === 'fixed' ? +S.rate.fixed : +S.rate.v) || 10.4;
+export const rate = () => (S.rate.mode === 'fixed' ? +S.rate.fixed : +S.rate.v) || 10;
 export const toGBP = (a, cur) => r2(cur === 'GBP' ? +a : +a / rate());
 const commas = n => n.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const gbp = n => { const a = Math.abs(n).toFixed(2).split('.'); return `${n < -0.004 ? '-' : ''}£${commas(a[0])}.${a[1]}`; };
