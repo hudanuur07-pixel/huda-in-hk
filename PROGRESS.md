@@ -11,6 +11,6 @@
 - [x] Tested in a phone-sized Chromium browser, light, dark and offline
 
 ## Next
-- [ ] Put it online with GitHub Pages (needs Huda's GitHub login)
+- [x] Online: https://hudanuur07-pixel.github.io/huda-in-hk/
 - [ ] Test on a real iPhone: camera, voice, share sheet, calendar, airplane mode
 - [ ] Set up the Apple Pay and 9pm Shortcuts
