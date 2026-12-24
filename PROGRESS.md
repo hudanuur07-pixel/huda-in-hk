@@ -14,7 +14,7 @@
 - [x] Daily limits are refused if too high for the month; suggested split, less on food, and % you can edit
 - [x] "Work it out for me" budget calculator, takes trips and savings out first
 - [x] Apple Pay without Shortcuts: 3-tap entry and Wallet screenshot reading
-- [x] Shopping list section on the Feed
+- [x] Shopping list: own tab at the bottom, and a section on the Feed
 - [x] Security check: blocks harmful backup files, hidden code, hidden framing; keeps a daily safe copy
 
 ## Next

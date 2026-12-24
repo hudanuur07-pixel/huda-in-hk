@@ -12,8 +12,8 @@ export const ui = {month: '', foodTab: 'eat', foodF: 'all', grocTab: 'list', rec
 export const go = h => { if (location.hash === '#/' + h) render(true); else location.hash = '#/' + h; };
 export const route = () => { const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } }); return [p[0] || 'feed', ...p.slice(1)]; };
 
-const TABS = [['feed', 'Feed', 'feed'], ['food', 'Food', 'bowl'], ['budget', 'Budget', 'coin'], ['plan', 'Plan', 'calendar']];
-const PARENT = {feed: 'feed', food: 'food', groceries: 'food', budget: 'budget', spending: 'budget', receipts: 'budget', receipt: 'budget', item: 'budget', cat: 'budget', plan: 'plan', focus: 'plan'};
+const TABS = [['feed', 'Feed', 'feed'], ['food', 'Food', 'bowl'], ['groceries', 'Shopping', 'basket'], ['budget', 'Budget', 'coin'], ['plan', 'Plan', 'calendar']];
+const PARENT = {feed: 'feed', food: 'food', groceries: 'groceries', budget: 'budget', spending: 'budget', receipts: 'budget', receipt: 'budget', item: 'budget', cat: 'budget', plan: 'plan', focus: 'plan'};
 let last = '';
 const spots = {};
 export const render = top => {
@@ -27,7 +27,8 @@ export const render = top => {
   catch (e) { console.warn(e); v.innerHTML = `<div class="card">${empty('box', 'This page had a problem', 'Your data is still here. Try another tab, or make a backup.')}<a class="btn" href="#/settings/backup">Make a backup</a></div>`; }
   v.className = 'v-' + r;
   document.body.classList.toggle('bare', r === 'setup');
-  $('#tabs').innerHTML = TABS.map(([h, n, i]) => `<a href="#/${h}" class="${PARENT[r] === h ? 'on' : ''}" ${PARENT[r] === h ? 'aria-current="page"' : ''}>${icon(i)}<span>${n}</span></a>`).join('');
+  const buy = S.list.filter(l => !l.done).length;
+  $('#tabs').innerHTML = TABS.map(([h, n, i]) => `<a href="#/${h}" ${h === 'groceries' ? 'data-a="shopOpen"' : ''} class="${PARENT[r] === h ? 'on' : ''}" ${PARENT[r] === h ? 'aria-current="page"' : ''}>${icon(i)}<span>${n}</span>${h === 'groceries' && buy ? `<b class="tabn" aria-label="${buy} to buy">${buy > 99 ? '99+' : buy}</b>` : ''}</a>`).join('');
   if (last && last !== id && !$('#toast button')) $('#toast').className = '';
   if (last !== id || top) scrollTo(0, top ? 0 : y);
   last = id;
