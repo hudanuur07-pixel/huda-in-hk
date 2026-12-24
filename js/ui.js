@@ -122,7 +122,11 @@ export const listen = (el, btn, done) => {
     rec.start();
   } catch { fallback(); }
 };
-act.dictate = b => listen($(`[name="${b.dataset.t}"]`, b.closest('form')), b);
+const AUTO = ['listAdd', 'stockAdd', 'dayAdd']; // one-box lists: adding never needs a second step
+const autoAdd = el => { const f = el.form; if (!el.isConnected || !el.value.trim() || !f) return; ui.quiet = true; f.requestSubmit(); setTimeout(() => { ui.quiet = false; }, 50); };
+act.dictate = b => { const f = b.closest('form'), el = $(`[name="${b.dataset.t}"]`, f); listen(el, b, AUTO.includes(f.dataset.f) ? () => autoAdd(el) : null); };
+// the keyboard's own Done button closes it without sending the form: add what she typed
+document.addEventListener('change', e => { const el = e.target; if (AUTO.includes(el.form?.dataset.f)) setTimeout(() => { if (!rec && document.activeElement !== el) autoAdd(el); }, 250); });
 
 /* ---------- files out: share sheet first, plain download if not available ---------- */
 export const shareFile = async (blob, name, type) => {

@@ -208,7 +208,10 @@ export const estimate = name => {
 export const lowStock = s => !s.out && s.days > 0 && s.since && diff(s.since, today()) >= s.days;
 export const addToList = (name, ex) => {
   name = String(name).trim(); if (!name) return;
-  if (!S.list.some(l => !l.done && key(l.name) === key(name))) S.list.push({id: uid(), name: name[0].toUpperCase() + name.slice(1), done: false, ...(ex ? {ex} : {})});
+  if (S.list.some(l => !l.done && key(l.name) === key(name))) return false;
+  S.list = S.list.filter(l => key(l.name) !== key(name)); // ticked before? put it back on
+  S.list.unshift({id: uid(), name: name[0].toUpperCase() + name.slice(1), done: false, ...(ex ? {ex} : {})}); // newest first, so she sees it
+  return true;
 };
 export const markOut = name => {
   const k = key(name); let s = S.stock.find(x => key(x.name) === k);

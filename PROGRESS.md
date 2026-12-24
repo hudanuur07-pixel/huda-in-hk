@@ -15,6 +15,7 @@
 - [x] "Work it out for me" budget calculator, takes trips and savings out first
 - [x] Apple Pay without Shortcuts: 3-tap entry and Wallet screenshot reading
 - [x] Shopping list: own tab at the bottom, and a section on the Feed
+- [x] Adding to lists: clear Add button, messages, keyboard Done and mic add straight away, newest first
 - [x] Security check: blocks harmful backup files, hidden code, hidden framing; keeps a daily safe copy
 
 ## Next

@@ -62,7 +62,7 @@ const UNITS = [[1, 'days'], [7, 'weeks']];
 const lasts = d => !d ? 'No time set' : d % 7 === 0 ? `Lasts ${d / 7} week${d === 7 ? '' : 's'}` : `Lasts ${d} day${d === 1 ? '' : 's'}`;
 views.groceries = () => {
   const list = ui.grocTab === 'list', head = `${top('Shopping')}${seg('grocTab', [['list', 'Shopping list'], ['home', 'At home']], ui.grocTab)}`;
-  const add = `<form class="inline" data-f="${list ? 'listAdd' : 'stockAdd'}"><input id="addin" name="name" autocomplete="off" enterkeyhint="done" aria-label="${list ? 'Add to shopping list' : 'Add something you have'}" placeholder="${list ? 'Add an item' : 'Add something you have'}"><button type="button" class="round" data-a="dictate" data-t="name" aria-label="Speak the item">${icon('mic')}</button><button class="round dark" aria-label="Add">${icon('plus')}</button></form>`;
+  const add = `<form class="inline" data-f="${list ? 'listAdd' : 'stockAdd'}"><input id="addin" name="name" autocomplete="off" enterkeyhint="done" aria-label="${list ? 'Add to shopping list' : 'Add something you have'}" placeholder="${list ? 'Type here' : 'Something you have'}"><button type="button" class="round" data-a="dictate" data-t="name" aria-label="Speak the item">${icon('mic')}</button><button class="btn addb">Add</button></form>`;
   if (list) {
     const L = [...S.list].sort((a, b) => a.done - b.done).map(l => ({...l, e: estimate(l.name)})), open = L.filter(l => !l.done), tot = sum(open, l => l.e?.gbp), no = open.filter(l => !l.e).length;
     return `${head}${add}<section class="card trim"><small>Estimated total</small><p class="big"><b>${gbp(tot)}</b> · ${hk(tot * rate())}</p><small>${no ? `${no} item${no > 1 ? 's have' : ' has'} no price yet. Scan receipts to learn prices.` : 'From your last receipts'}</small></section>
@@ -72,9 +72,13 @@ views.groceries = () => {
   return `${head}${add}${H.length ? `<section class="card list">${H.map(s => `<div class="gro"><button class="stock" data-a="stockEdit" data-id="${s.id}"><b>${esc(s.name)}</b><small>${s.out ? 'Ran out · on your shopping list' : lowStock(s) ? '<span class="warn">Might be running low</span>' : lasts(s.days)}${s.since && !s.out ? ` · since ${fmtShort(s.since)}` : ''}</small></button><button class="btn small ghost" data-a="${s.out ? 'stockIn' : 'stockOut'}" data-id="${s.id}">${s.out ? 'Got it' : 'Ran out'}</button></div>`).join('')}</section><p class="mut">Tap a name to set how long it lasts.</p>` : `<div class="card">${empty('box', 'Nothing at home yet', 'Add things you like to keep in stock.')}</div>`}`;
 };
 act.grocTab = b => { ui.grocTab = b.dataset.v; render(); };
-const again = () => $('#addin')?.focus();
-form.listAdd = (f, v) => { if (!v.name.trim()) return; real(); v.name.split(/,| and /).forEach(n => addToList(n)); change(); again(); };
-form.stockAdd = (f, v) => { if (!v.name.trim()) return; real(); const n = v.name.trim(); restock(n[0].toUpperCase() + n.slice(1)); change(); again(); };
+const again = () => { if (!ui.quiet) $('#addin')?.focus(); };
+form.listAdd = (f, v) => {
+  const ns = v.name.split(/,|\n| and /).map(n => n.trim()).filter(Boolean).map(n => n[0].toUpperCase() + n.slice(1)); if (!ns.length) return bad(f, 'name', 'Type what you need in the box first');
+  real(); const put = [...ns].reverse().filter(n => addToList(n)).reverse(); change(); again();
+  toast(!put.length ? `${ns.length > 1 ? 'Those are' : ns[0] + ' is'} already on your list` : put.length === 1 ? `Added ${put[0]}` : `Added ${put.length} things`);
+};
+form.stockAdd = (f, v) => { if (!v.name.trim()) return bad(f, 'name', 'Type something you have first'); real(); const n = v.name.trim(); restock(n[0].toUpperCase() + n.slice(1)); change(); again(); };
 const L = id => S.list.find(x => x.id === id), K = id => S.stock.find(x => x.id === id);
 act.listTick = b => { const l = L(b.dataset.id); l.done = !l.done; change(); };
 act.listDel = b => withUndo('Removed', () => { S.list = S.list.filter(l => l.id !== b.dataset.id); });

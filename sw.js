@@ -1,5 +1,5 @@
 // Offline cache. When any app file changes, change VERSION so phones pick up the update.
-const VERSION = 'v13';
+const VERSION = 'v14';
 const SHELL = 'huda-shell-' + VERSION;
 const OCR = 'huda-ocr-1'; // big receipt-reader files: kept between versions
 const FILES = [

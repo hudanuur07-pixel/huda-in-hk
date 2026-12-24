@@ -33,8 +33,8 @@ const rateCard = () => {
 /* ---------- feed ---------- */
 export const taskRow = t => `<button class="todo ${t.done ? 'done' : ''}" data-a="taskTick" data-id="${t.id}" role="checkbox" aria-checked="${!!t.done}"><span class="bx">${icon('check')}</span><span>${esc(t.t)}</span></button>`;
 /* write-your-own list: one box, add as many as you like */
-export const dayAdd = () => `<form class="inline day-add" data-f="dayAdd"><input id="dayin" name="t" autocomplete="off" enterkeyhint="done" aria-label="Add to today's list" placeholder="Write a task"><button type="button" class="round" data-a="dictate" data-t="t" aria-label="Speak the task">${icon('mic')}</button><button class="round dark" aria-label="Add">${icon('plus')}</button></form>`;
-form.dayAdd = (f, v) => { const t = v.t.trim(); if (!t) return bad(f, 't', 'Write a task first'); real(); S.tasks.push({id: uid(), t: t[0].toUpperCase() + t.slice(1), done: false, on: '', date: today()}); change(); $('#dayin')?.focus(); };
+export const dayAdd = () => `<form class="inline day-add" data-f="dayAdd"><input id="dayin" name="t" autocomplete="off" enterkeyhint="done" aria-label="Add to today's list" placeholder="Write a task"><button type="button" class="round" data-a="dictate" data-t="t" aria-label="Speak the task">${icon('mic')}</button><button class="btn addb">Add</button></form>`;
+form.dayAdd = (f, v) => { const t = v.t.trim(); if (!t) return bad(f, 't', 'Write a task first'); real(); S.tasks.push({id: uid(), t: t[0].toUpperCase() + t.slice(1), done: false, on: '', date: today()}); change(); if (!ui.quiet) $('#dayin')?.focus(); };
 export const fresh = () => !S.tasks.some(t => t.date === today());
 export const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning. What do you want to do today?' : 'What do you want to do today?'; };
 export const todays = () => S.tasks.filter(t => t.done ? t.on === today() : !t.date || t.date <= today());
@@ -42,8 +42,8 @@ export const todays = () => S.tasks.filter(t => t.done ? t.on === today() : !t.d
 const shopCard = () => {
   const open = S.list.filter(l => !l.done), got = S.list.filter(l => l.done), show = [...open, ...got].slice(0, 6), more = S.list.length - show.length, tot = sum(open, l => estimate(l.name)?.gbp || 0);
   return `<section class="card" id="shop"><div class="spread"><h2>Shopping list</h2><a class="link" href="#/groceries" data-a="shopOpen">See all</a></div>${open.length ? `<small>${open.length} to buy${tot > 0 ? ` · about ${gbp(tot)}` : ''}</small>` : `<p>${got.length ? 'You got everything.' : 'What do you need to buy?'}</p>`}
-  ${show.map(l => `<button class="todo ${l.done ? 'done' : ''}" data-a="listTick" data-id="${l.id}" role="checkbox" aria-checked="${l.done}"><span class="bx">${icon('check')}</span><span>${esc(l.name)}</span></button>`).join('')}${more > 0 ? `<p class="mut">And ${more} more</p>` : ''}
-  <form class="inline day-add" data-f="listAdd"><input id="addin" name="name" autocomplete="off" enterkeyhint="done" aria-label="Add to shopping list" placeholder="Eggs, milk, shampoo"><button type="button" class="round" data-a="dictate" data-t="name" aria-label="Speak the item">${icon('mic')}</button><button class="round dark" aria-label="Add">${icon('plus')}</button></form>${got.length ? '<button class="btn small ghost" data-a="listClear">Clear ticked items</button>' : ''}</section>`;
+  <form class="inline day-add" data-f="listAdd"><input id="addin" name="name" autocomplete="off" enterkeyhint="done" aria-label="Add to shopping list" placeholder="Eggs, milk"><button type="button" class="round" data-a="dictate" data-t="name" aria-label="Speak the item">${icon('mic')}</button><button class="btn addb">Add</button></form>${show.map(l => `<button class="todo ${l.done ? 'done' : ''}" data-a="listTick" data-id="${l.id}" role="checkbox" aria-checked="${l.done}"><span class="bx">${icon('check')}</span><span>${esc(l.name)}</span></button>`).join('')}${more > 0 ? `<p class="mut">And ${more} more</p>` : ''}
+  ${got.length ? '<button class="btn small ghost" data-a="listClear">Clear ticked items</button>' : ''}</section>`;
 };
 act.shopOpen = () => { ui.grocTab = 'list'; go('groceries'); };
 views.feed = () => {
@@ -61,7 +61,7 @@ views.feed = () => {
     <span class="hk">${hk(sp * rate())} of ${hk(db * rate())}</span>
     <span class="tags"><span class="tag">Week ${gbp0(wk)} / ${gbp0(db * 7)}</span><span class="tag">Month ${gbp0(spentMonth(m))} / ${gbp0(monthBudget())}</span></span></a>
   ${rateCard()}
-  <section class="card"><div class="spread"><h2>My list for today</h2><a class="link" href="#/plan">${tt.length ? `${dn} of ${tt.length} done` : 'Open plan'}</a></div>${fresh() ? `<p>${greet()}</p>` : ''}${show.map(taskRow).join('')}${dayAdd()}</section>
+  <section class="card"><div class="spread"><h2>My list for today</h2><a class="link" href="#/plan">${tt.length ? `${dn} of ${tt.length} done` : 'Open plan'}</a></div>${fresh() ? `<p>${greet()}</p>` : ''}${dayAdd()}${show.map(taskRow).join('')}</section>
   ${shopCard()}
   <h2 class="sec">Food diary</h2>
   ${posts.length ? posts.slice(0, ui.feedN).map(post).join('') : `<div class="card">${empty('bowl', 'No meals yet', 'Tap + then “Meal or drink”.')}</div>`}

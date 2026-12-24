@@ -1,7 +1,7 @@
 // The + sheet: say it, six tiles, "Again?", and Apple Pay spends.
 import {S, esc, gbp, hk, toGBP, rate, num, uid, today, tk, addTx, addToList, markOut, real, key, label, cat, findSame, nice, isDate, subOf, fmtShort} from './core.js';
 import {icon} from './icons.js';
-import {act, form, ui, change, sheet, closeSheet, toast, field, input, money, catSelect, check, bad, shrink, listen, setDirty, $, $$, go, views, top, empty, withUndo, chg} from './ui.js';
+import {route, act, form, ui, change, sheet, closeSheet, toast, field, input, money, catSelect, check, bad, shrink, listen, setDirty, $, $$, go, views, top, empty, withUndo, chg} from './ui.js';
 import {parseSay, guess, parsePay, parseMoney, parseWallet} from './parse.js';
 import {spendForm} from './money.js';
 import {mealForm, putMeal} from './food.js';
@@ -21,6 +21,7 @@ export const againList = () => {
 };
 let again = [];
 act.quickAdd = () => {
+  if (route()[0] === 'groceries' && ui.grocTab === 'list') return act.qList(); // on the Shopping page, + means add to the list
   again = againList();
   const tile = (a, i, n) => a === 'scan' ? `<label class="tile">${icon(i)}<span>${n}</span><input type="file" accept="image/*" class="sr" data-c="scan"></label>` : `<button class="tile" data-a="${a}">${icon(i)}<span>${n}</span></button>`;
   sheet('Quick add', `<form data-f="say" class="say"><button type="button" class="btn saybtn" data-a="sayGo">${icon('mic')}Just say it</button><div class="inline"><input id="saytext" name="q" autocomplete="off" enterkeyhint="go" aria-label="Say or type it" placeholder="matcha 38 dollars"><button class="round dark" aria-label="Go">${icon('next')}</button></div><small class="hint">Try “lunch 52 HKD Islam Food”, “ran out of rice” or “add eggs to list”.</small></form>
